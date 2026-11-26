@@ -128,3 +128,6 @@ button.st:hover{transform:translateY(-3px);}
 .hbars.compact .hb{grid-template-columns:minmax(130px,182px) minmax(70px,1fr) auto;column-gap:12px;}
 .hbars.compact .hb-l{white-space:normal;line-height:1.3;overflow-wrap:anywhere;}
 @media(max-width:520px){.hbars.compact .hb{grid-template-columns:1fr 84px;}.hbars.compact .hb-l{grid-column:1/-1;}}
+/* números das campanhas sem quebrar linha ("R$ 8,8 mil") */
+.camp-n{grid-template-columns:repeat(3,auto);justify-content:space-between;column-gap:14px;}
+.camp-n b{white-space:nowrap;font-size:clamp(17px,1.5vw,21px);}
