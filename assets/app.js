@@ -460,9 +460,9 @@
         pgs.slice(1).forEach(function (p) { var key = pgFile(x.m, p).replace('.jpg', ''), n = SL[key] || 0; for (var j = 1; j <= n; j++) sl.push('assets/lib/s/' + key + '-' + j + '.jpg'); });
         if (k === 'c' && sl.length) files = sl;
         var attr = !files.length ? '' : files.length > 1 ? ' data-slides="' + esc(files.join('|')) + '" data-cap="' + esc(cap) + '"' : ' data-img="' + thumb + '" data-cap="' + esc(cap) + '"';
-        html += '<button class="lcard hbox' + (files.length ? '' : ' noimg') + '"' + attr + '>' + (files.length ? '<span class="lc-img ' + k + '"><img src="' + thumb + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + full + '\'"><span class="fmt ' + k + '">' + fmt + '</span>' + (files.length > 1 ? '<i>' + files.length + ' lâminas</i>' : '') + '</span>'
+        html += '<div class="lcard hbox' + (files.length ? '' : ' noimg') + '"' + attr + (files.length ? ' role="button" tabindex="0"' : '') + '>' + (files.length ? '<span class="lc-img ' + k + '"><img src="' + thumb + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + full + '\'"><span class="fmt ' + k + '">' + fmt + '</span>' + (files.length > 1 ? '<i>' + files.length + ' lâminas</i>' : '') + '</span>'
           : '<span class="lc-img lc-txt"><span class="fmt ' + k + '">' + fmt + '</span><b>Peça em produção</b></span>') +
-          '<span class="lc-d">' + esc(x.d + '/' + yr) + '</span><span class="lc-t">' + esc(x.t) + '</span></button>';
+          '<span class="lc-d">' + esc(x.d + '/' + yr) + '</span><span class="lc-t">' + (x.t || '').split('\n').map(function (p) { return '<span class="lp">' + esc(p) + '</span>'; }).join('') + '</span>' + ((x.t || '').length > 170 || (x.t || '').split('\n').length > 3 ? '<button type="button" class="lc-more">Ver legenda ▾</button>' : '') + '</div>';
       });
       $('lib-' + k).innerHTML = html || '<p class="note">Sem posts deste formato no mês selecionado.</p>';
       $('more-' + k).innerHTML = '<p class="note">' + Math.min(st.n, items.length) + ' de ' + items.length + ' posts · ' + esc(labelOf(mo)) + '</p><div class="btn-row" style="margin:0">' +
@@ -478,6 +478,8 @@
         '<div class="tl-kpis">' + [[RK(md.inv), 'investimento'], [N(md.res, 0), 'resultados de mídia'], [N(s.leads), 'leads'], [RK(s.vVendas), 'em vendas']].map(function (k) { return '<div><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('') + '</div></div>';
       [].forEach.call(document.querySelectorAll('#tlTrack button'), function (b) { b.classList.toggle('on', b.dataset.tl === id); });
     };
+    document.addEventListener('click', function (e) { var b = e.target.closest('.lc-more'); if (!b) return; e.stopPropagation(); var c = b.closest('.lcard'), on = c.classList.toggle('open'); b.textContent = on ? 'Ocultar legenda ▴' : 'Ver legenda ▾'; }, true);
+    document.addEventListener('keydown', function (e) { var c = e.target.closest && e.target.closest('.lcard[role=button]'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-cons],[data-m],[data-tl],[data-month],[data-pdf],[data-img],[data-slides],[data-lm],[data-more]'); if (!t) return;
       if (t.dataset.pdf) { e.preventDefault(); openPdf(t.dataset.pdf, t.dataset.title); }
