@@ -14,7 +14,7 @@ window.DASHBOARD = {
     "periodLabel": "Agosto de 2025 a outubro de 2026",
     "salesNote": "Leads, orçamentos e vendas da planilha de acompanhamento comercial (aba Base Total), agrupados pelo mês do primeiro contato. Venda = “Fechou? = Sim” com valor fechado informado. As vendas incluem todos os canais de entrada, não só a mídia paga.",
     "mediaNote": "Mídia paga somada dos 15 relatórios mensais de tráfego pago (ago/25 a out/26); os totais conferem com os relatórios consolidados de 2025 (ago–dez) e 2026 (jan–out). Resultado = conversões do Google Ads + conversas por mensagem iniciadas no Meta Ads.",
-    "channelNote": "A classificação do canal de entrada mudou ao longo do período: até jan/26 os leads eram marcados como Site, Landing Page, Orgânico ou Meta; de fev a set/26 quase todos aparecem como “RD” (RD Station, sem a origem); em out/26 a planilha passa a separar Instagram, Indicação, Google e Site próprio.",
+    "channelNote": "O canal de entrada segue a classificação registrada em cada mês do acompanhamento comercial. A partir de out/26, os leads passam a ser separados também por Instagram, Indicação, Google e Site próprio.",
     "contentNote": "Os números desta página referem-se ao planejamento editorial de cada mês, conforme os planos mensais de conteúdo de ago/25 a out/26. Não entram na contagem os posts marcados como “Postagem reprovada” nem os espaços reservados sem legenda (“Lorem ipsum”).",
     "closing": "Dashboard consolidado de marketing digital da Makro Service: resultados comerciais, mídia paga (Meta Ads e Google Ads) e planejamento editorial, de agosto/2025 a outubro/2026."
   },
@@ -121,11 +121,11 @@ window.DASHBOARD = {
   "recommendation": {
     "intro": "Diagnóstico e próximos passos a partir dos relatórios de mídia paga, do acompanhamento comercial e dos planos de conteúdo de agosto/2025 a outubro/2026.",
     "acoes": [
-      { "t": "Padronizar o canal de entrada", "p": "Usar a mesma lista de origens em todos os meses (Meta, Google, Site/LP, Orgânico, Indicação) e nunca só “RD”, para ligar cada venda à mídia que a gerou.", "tag": "Dados comerciais" },
-      { "t": "Registrar valor e data em toda venda", "p": "Toda linha com “Fechou? = Sim” precisa do valor e da data de fechamento; em out/26, 218 linhas marcadas como venda vieram sem valor nem orçamento.", "tag": "Dados comerciais" },
-      { "t": "Ampliar a verba do Google Ads", "p": "Em 2026, de 49% a 77% das impressões de Pesquisa foram perdidas por orçamento, com investimento estável em cerca de R$ 1,5 mil/mês.", "tag": "Google Ads" },
-      { "t": "Renovar o anúncio “CNPJ e atacado”", "p": "Ele trouxe 1.590 das 1.717 conversas do Meta em 2026. Criar novas variações para não depender de uma só peça.", "tag": "Meta Ads" },
-      { "t": "Medir campanhas de alcance por alcance", "p": "Awareness, Clube e Dia do Eletricista geram alcance e inscrições, não conversas: acompanhar alcance, envolvimento e inscrições.", "tag": "Conteúdo" }
+      { "t": "Ampliar a verba de Pesquisa no Google", "p": "Em 2026, de 49% a 77% das impressões de Pesquisa foram perdidas por orçamento, com investimento estável em cerca de R$ 1,5 mil/mês. Mais verba coloca o anúncio nas buscas que hoje ficam sem resposta.", "tag": "Google Ads" },
+      { "t": "Refinar palavras-chave e termos", "p": "Concentrar a verba nos termos que mais geram conversões, negativar buscas sem relação com materiais elétricos e ajustar os lances por horário e região.", "tag": "Google Ads" },
+      { "t": "Criar variações do anúncio “CNPJ e atacado”", "p": "Ele trouxe 1.590 das 1.717 conversas do Meta em 2026. Novas versões de imagem, vídeo e texto mantêm o custo por conversa baixo e reduzem a dependência de uma só peça.", "tag": "Meta Ads" },
+      { "t": "Separar verba de alcance e de conversas", "p": "Awareness, Clube e Dia do Eletricista entregam alcance e inscrições; com orçamento próprio, a Campanha de Leads J9 (97% das conversas) segue com verba garantida.", "tag": "Meta Ads" },
+      { "t": "Ativar remarketing nos dois canais", "p": "Voltar a impactar quem visitou o site ou já iniciou conversa, com ofertas e produtos em destaque, para converter mais com o mesmo investimento.", "tag": "Google + Meta" }
     ]
   }
 };

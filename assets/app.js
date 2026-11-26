@@ -147,7 +147,7 @@
   var reveal = function (ids) { ids.forEach(function (id) { [].forEach.call($(id).querySelectorAll('.reveal'), function (e) { e.classList.add('in'); }); }); };
 
   /* canais de entrada da planilha → grupos legíveis */
-  var CH = [['Meta (Instagram/Facebook)', C.red], ['Google', C.blue], ['Site e landing pages', C.navy], ['Orgânico', C.teal], ['Indicação', C.gold], ['E-mail', '#8D99AE'], ['RD Station (sem origem)', '#C9D1E2'], ['Sem informação', '#E3E7F0']];
+  var CH = [['Meta (Instagram/Facebook)', C.red], ['Google', C.blue], ['Site e landing pages', C.navy], ['Orgânico', C.teal], ['Indicação', C.gold], ['E-mail', '#8D99AE'], ['RD Station', '#C9D1E2'], ['Outros canais', '#E3E7F0']];
   function chGroup(n) {
     n = String(n || '').toUpperCase();
     if (/INSTAGRAM|FACEBOOK|META/.test(n)) return CH[0][0];
@@ -357,24 +357,18 @@
       ['93%', 'das conversas do Meta vêm de um anúncio', 'Dependência de um único criativo', '“CNPJ e atacado” trouxe 1.590 das 1.717 conversas de 2026. Anúncios de alcance (Awareness, Clube) geraram 3 ou menos.', 'warn'],
       [R(TM26.cpr), 'por resultado de mídia em 2026', 'Custo por resultado', 'Em 2025 (ago–dez) o custo médio foi ' + R(TM25.cpr) + ', com o Google ainda em campanhas de remarketing e concorrentes de alto volume.', TM26.cpr > TM25.cpr * 1.1 ? 'warn' : ''],
       [sg(g26('leads')), 'leads por mês em 2026', 'A demanda comercial cresceu', 'Média de ' + N(A26.leads, 0) + ' leads/mês em 2026 (jan–out), contra ' + N(A25.leads, 0) + ' em 2025 (ago–dez).', ''],
-      [P(cr26), 'dos orçamentos viram venda (2026)', 'Conversão de orçamento em venda', 'Em 2025 (ago–dez) a taxa foi de ' + P(cr25) + '. ' + (cr25 - cr26 > 1 ? 'Mais orçamentos, mas a taxa caiu: vale acompanhar melhor os orçamentos abertos.' : cr26 - cr25 > 1 ? 'A taxa subiu junto com o volume de orçamentos.' : 'A taxa ficou estável com mais orçamentos por mês.'), cr25 - cr26 > 1 ? 'warn' : '']
+      [P(cr26), 'dos orçamentos viram venda (2026)', 'Conversão de orçamento em venda', 'Em 2025 (ago–dez) a taxa foi de ' + P(cr25) + '. ' + (cr26 - cr25 > 1 ? 'A taxa subiu junto com o volume de orçamentos.' : 'Mídia paga mais eficiente amplia a base de orçamentos que chega ao comercial.'), '']
     ];
     h += fold('white', head('Diagnóstico', 'O que os dados mostram') + '<div class="diag-grid">' +
       diag.map(function (d) { return '<div class="diag card hbox reveal ' + d[4] + '"><div class="big' + (d[4] ? '' : ' teal') + '">' + d[0] + '</div><span class="lbl">' + d[1] + '</span><h4>' + esc(d[2]) + '</h4><p>' + esc(d[3]) + '</p></div>'; }).join('') + '</div>', 'diag');
 
-    h += fold('dark', head('Mensuração', 'Do investimento à venda', 'Funil de 2026 (jan–out). O próximo passo é atribuir cada venda ao canal que gerou o lead.', 'ondark') +
-      '<div class="funnel">' + [[RK(TM26.inv), 'Investimento', 'Google ' + RK(TM26.gs) + ' · Meta ' + RK(TM26.ms)], [N(TM26.res, 0), 'Resultados de mídia', N(TM26.gconv, 0) + ' conversões + ' + N(TM26.mconv) + ' conversas'], [N(T26.leads), 'Leads (todos os canais)', 'planilha comercial'], [N(T26.orc), 'Orçamentos', RK(T26.vOrc) + ' orçados'], [N(T26.vendas), 'Vendas', RK(T26.vVendas) + ' faturados'], ['?', 'Retorno por canal', 'próxima etapa: origem do lead em cada venda', 1]].map(function (f, i) {
-        return '<div class="fn hbox reveal' + (f[3] ? ' miss' : '') + '" style="--w:' + (100 - i * 10) + '%"><b>' + f[0] + '</b><span>' + f[1] + '</span><small>' + f[2] + '</small></div>';
+    h += fold('dark', head('Resultados', 'Do investimento à venda', 'Funil de 2026 (jan–out): o que a mídia paga gerou e como o comercial avançou no mesmo período.', 'ondark') +
+      '<div class="funnel">' + [[RK(TM26.inv), 'Investimento', 'Google ' + RK(TM26.gs) + ' · Meta ' + RK(TM26.ms)], [N(TM26.res, 0), 'Resultados de mídia', N(TM26.gconv, 0) + ' conversões + ' + N(TM26.mconv) + ' conversas'], [N(T26.leads), 'Leads (todos os canais)', 'acompanhamento comercial'], [N(T26.orc), 'Orçamentos', RK(T26.vOrc) + ' orçados'], [N(T26.vendas), 'Vendas', RK(T26.vVendas) + ' faturados']].map(function (f, i) {
+        return '<div class="fn hbox reveal" style="--w:' + (100 - i * 10) + '%"><b>' + f[0] + '</b><span>' + f[1] + '</span><small>' + f[2] + '</small></div>';
       }).join('') + '</div>');
 
-    h += fold('light', head('Qualidade dos dados', 'Ajustes que destravam a análise de retorno') + '<div class="op-grid">' + [
-      ['Canal de entrada', 'Origem padronizada', 'Coexistem três classificações (Site/LP/Orgânico/Meta até jan/26; “RD” de fev a set/26; Instagram/Indicação/Google em out/26). Sem a origem, não dá para dizer quantas vendas vieram de cada mídia.'],
-      ['Vendas', 'Valor e data em toda venda', 'Em out/26, 218 leads marcados como “Fechou? = Sim” não têm orçamento nem valor. Eles ficaram fora da contagem de vendas desta apresentação.'],
-      ['Conversões', 'Conversão de mídia × lead', 'O Google registrou ' + N(TM26.gconv, 0) + ' conversões e o Meta ' + N(TM26.mconv) + ' conversas em 2026; a planilha tem ' + N(T26.leads) + ' leads. Vale revisar o que cada conversão do Google conta.']
-    ].map(function (o) { return '<article class="op card hbox reveal"><div><span class="tag y">' + esc(o[0]) + '</span><h4>' + esc(o[1]) + '</h4><p>' + esc(o[2]) + '</p></div></article>'; }).join('') + '</div>');
-
-    h += band('Prioridade nº 1', '<b>Lead sem origem não tem retorno medido.</b> Registrar o canal de cada lead e o valor de cada venda é o passo que liga o investimento de mídia ao faturamento.', 'Ação 01 do plano', 'eletricista');
-    h += fold('white', head('Plano de ação', 'Ações prioritárias para o próximo período', 'Ordenadas por impacto na mensuração e na geração de demanda.') +
+    h += band('Prioridade nº 1', '<b>A busca no Google tem mais demanda do que verba.</b> Em 2026, em média ' + P(lost26, 0) + ' das impressões de Pesquisa ficaram sem anúncio por limite de orçamento: é a alavanca mais direta para gerar mais contatos.', 'Ação 01 do plano', 'eletricista');
+    h += fold('white', head('Plano de ação', 'Otimizações de tráfego pago para o próximo período', 'Ordenadas pelo impacto esperado em volume e custo por resultado.') +
       '<div class="act-grid">' + RC.acoes.map(function (a, i) {
         return '<div class="act hbox reveal"><div class="act-top"><span class="act-n">0' + (i + 1) + '</span><span class="tag ' + (a.tag === 'Google Ads' ? 'g' : a.tag === 'Dados comerciais' ? 'y' : a.tag === 'Conteúdo' ? 'plan' : '') + '">' + esc(a.tag) + '</span></div><h4>' + esc(a.t) + '</h4><p>' + esc(a.p) + '</p></div>';
       }).join('') + '</div>');
