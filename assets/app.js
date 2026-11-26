@@ -451,7 +451,7 @@
     var pgFile = function (m, p) { return m + '-p' + (p < 10 ? '0' : '') + p + '.jpg'; };
     var renderLib = function (k, mo, more) {
       var st = libState[k] = libState[k] && libState[k].mo === mo && more ? { mo: mo, n: libState[k].n + PAGE } : { mo: mo, n: PAGE };
-      var items = LB.filter(function (x) { return x.f === k && x.m === mo; }), html = '';
+      var items = LB.filter(function (x) { return x.f === k && x.m === mo && !x.h; }), html = '';
       items.slice(0, st.n).forEach(function (x) {
         var yr = x.m.slice(0, 4), fmt = k === 'e' ? 'Estático' : k === 'r' ? 'Reels' : 'Carrossel', cap = fmt + ' · ' + x.d + '/' + yr;
         var pgs = x.pg || [], thumb = pgs.length ? 'assets/lib/c/' + pgFile(x.m, pgs[0]) : '', full = pgs.length ? 'assets/lib/' + pgFile(x.m, pgs[0]) : '';
