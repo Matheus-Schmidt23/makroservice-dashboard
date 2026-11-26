@@ -1,0 +1,546 @@
+(function () {
+  'use strict';
+  /* paleta Makro: vermelho (marca), navy, teal (positivo), azul (Google), dourado (destaque) */
+  var C = { red: '#E4483F', navy: '#12203D', teal: '#22B8A8', blue: '#2F6FE0', gold: '#F2A65A', gray: '#B9C4E0', slate: '#4C6491' };
+  var nf = function (d) { return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+  var N = function (v, d) { return nf(d).format(v); };
+  var R = function (v) { return 'R$ ' + N(v, 2); };
+  var RK = function (v) { return v >= 1e6 ? 'R$ ' + N(v / 1e6, 2) + ' mi' : v >= 1e4 ? 'R$ ' + N(v / 1e3, 1) + ' mil' : R(v); };
+  var P = function (v, d) { return N(v, d == null ? 1 : d) + '%'; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var sum = function (a, f) { return a.reduce(function (t, x) { return t + (f(x) || 0); }, 0); };
+  var $ = function (id) { return document.getElementById(id); };
+  var MS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  var ML = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  var shortOf = function (id) { return MS[+id.slice(5) - 1] + '/' + id.slice(2, 4); };
+  var labelOf = function (id) { return ML[+id.slice(5) - 1] + ' ' + id.slice(0, 4); };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.DASHBOARD && window.SALES && window.LIBRARY) render(window.DASHBOARD, window.SALES, window.LIBRARY);
+    else $('app').innerHTML = '<p class="err">Não foi possível carregar os dados. Verifique se <b>data/dashboard.js</b>, <b>data/sales.js</b> e <b>data/library.js</b> estão na pasta <b>data/</b>.</p>';
+  });
+
+  function chg(cur, prev, inverse) {
+    if (prev == null || cur == null || !prev) return '';
+    var v = (cur - prev) / prev * 100, cls = Math.abs(v) < 0.5 ? 'flat' : ((v > 0) !== !!inverse ? 'up' : 'down');
+    return '<span class="chg ' + cls + '">' + (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + P(Math.abs(v), 1) + '</span>';
+  }
+
+  /* ---------- gráficos (SVG inline, sem dependências) ---------- */
+  var tip;
+  function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; moveTip(e); }
+  function moveTip(e) {
+    var x = e.clientX + 14, y = e.clientY + 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+    if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.style.opacity = 0; }
+  function niceMax(v) { var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+  function rect(x, y, w, h, r) {
+    r = Math.min(r, h, w / 2);
+    return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+  }
+  function chart(el, o) {
+    var W = 560, H = 250, pl = 52, pr = 8, pt = 12, pb = 30, iw = W - pl - pr, ih = H - pt - pb;
+    var n = o.labels.length, bw = iw / n;
+    var tot = o.labels.map(function (_, i) { return o.line ? Math.max.apply(null, o.series.map(function (s) { return s.values[i] || 0; })) : sum(o.series, function (s) { return s.values[i] || 0; }); });
+    var max = niceMax(Math.max.apply(null, tot) || 1), y = function (v) { return pt + ih - v / max * ih; };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title) + '">';
+    for (var k = 0; k <= 4; k++) {
+      var gv = max / 4 * k;
+      s += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(gv) + '" y2="' + y(gv) + '"/>' +
+        '<text class="axis" x="' + (pl - 6) + '" y="' + (y(gv) + 3) + '" text-anchor="end">' + o.axis(gv) + '</text>';
+    }
+    var step = n > 16 ? 3 : n > 10 ? 2 : 1;
+    o.labels.forEach(function (l, i) {
+      if ((n - 1 - i) % step) return;
+      s += '<text class="axis" x="' + (pl + bw * i + bw / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(l) + '</text>';
+    });
+    if (o.line) {
+      o.series.forEach(function (se) {
+        var pts = se.values.map(function (v, i) { return v == null ? null : [pl + bw * i + bw / 2, y(v)]; }).filter(Boolean);
+        s += '<polyline fill="none" stroke="' + se.color + '" stroke-width="2" stroke-linejoin="round" points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"/>';
+        pts.forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="' + se.color + '" stroke="#fff" stroke-width="2"/>'; });
+      });
+    }
+    o.labels.forEach(function (_, i) {
+      var x = pl + bw * i, g = '<g class="col" data-i="' + i + '">';
+      if (!o.line) {
+        var acc = 0, w = Math.max(5, bw * 0.6), bx = x + (bw - w) / 2;
+        o.series.forEach(function (se, si) {
+          var v = se.values[i] || 0; if (!v) return;
+          var y0 = y(acc), y1 = y(acc + v), hgt = Math.max(1, y0 - y1 - (acc ? 2 : 0));
+          var top = si === o.series.length - 1 || !o.series.slice(si + 1).some(function (z) { return z.values[i]; });
+          var c = o.hi && o.hi(i) ? o.hi(i) : se.color;
+          g += '<path class="bar" fill="' + c + '" opacity="' + (o.partial === i ? 0.45 : 1) + '" d="' + rect(bx, y0 - (acc ? 2 : 0) - hgt, w, hgt, top ? 4 : 0) + '"/>';
+          acc += v;
+        });
+      }
+      g += '<rect x="' + x + '" y="' + pt + '" width="' + bw + '" height="' + ih + '" fill="transparent"/></g>';
+      s += g;
+    });
+    el.innerHTML = s + '</svg>';
+    [].forEach.call(el.querySelectorAll('.col'), function (c) {
+      var i = +c.dataset.i;
+      c.addEventListener('mouseenter', function (e) {
+        var h = '<b>' + esc(o.full[i]) + (o.partial === i ? ' (' + esc(o.partialNote || 'parcial') + ')' : '') + '</b>';
+        o.series.forEach(function (se) { if (se.values[i] != null) h += '<div class="r"><span><i style="background:' + se.color + '"></i>' + esc(se.name) + '</span><span>' + o.fmt(se.values[i]) + '</span></div>'; });
+        if (o.extra) h += o.extra(i);
+        showTip(e, h);
+      });
+      c.addEventListener('mousemove', moveTip);
+      c.addEventListener('mouseleave', hideTip);
+      if (o.click) { c.style.cursor = 'pointer'; c.addEventListener('click', function () { hideTip(); o.click(i); }); }
+    });
+  }
+  function legend(items) { return '<div class="legend">' + items.map(function (it) { return '<span><i style="background:' + it[1] + '"></i>' + esc(it[0]) + '</span>'; }).join('') + '</div>'; }
+  function card(id, title, sub, leg) {
+    return '<div class="chart-card hbox reveal"><div class="chart-head"><div><p class="table-title">' + title + '</p><p class="chart-sub">' + sub + '</p></div>' + (leg || '') + '</div><div class="chart" id="' + id + '"></div></div>';
+  }
+
+  /* ---------- helpers de layout ---------- */
+  var href = function (p) { return encodeURI(p); };
+  function stat(v, l, c) { return '<div class="stat-item hbox reveal"><div class="stat-num">' + v + '</div><div class="stat-lbl">' + l + '</div>' + (c ? '<div class="stat-chg">' + c + '</div>' : '') + '</div>'; }
+  function kpi(l, v, c) { return '<div class="kpi-tile hbox reveal"><span class="lbl">' + l + '</span><span class="val">' + v + '</span>' + (c || '') + '</div>'; }
+  function head(eb, t, sub, cls) { return '<p class="eyebrow-lbl reveal ' + (cls || '') + '">' + eb + '</p><h2 class="sec-title reveal">' + t + '</h2>' + (sub ? '<p class="sec-sub reveal">' + sub + '</p>' : ''); }
+  function fold(cls, inner, id) { return '<section class="fold ' + cls + (cls === 'dark' ? ' dark-section' : '') + '"' + (id ? ' id="' + id + '"' : '') + '><div class="wrap">' + inner + '</div></section>'; }
+  var IMG = function (n) { return 'assets/img/' + n + '.jpg'; };
+  function phero(eb, t, sub, nums, cue, logo, img) {
+    return '<header class="phero' + (img ? ' has-img' : '') + '"' + (img ? ' style="background-image:linear-gradient(100deg,rgba(11,20,40,.95) 0%,rgba(18,32,61,.82) 42%,rgba(18,32,61,.35) 100%),url(\'' + IMG(img) + '\')"' : '') + '><div class="wrap">' + (logo ? '<div class="phero-logo"><img src="assets/logo-makro.png" alt="Makro Service — Materiais Elétricos de Confiança"></div>' : '') +
+      '<p class="phero-eb">' + eb + '</p><h1 class="phero-h1">' + t + '</h1><p class="phero-sub">' + sub + '</p>' +
+      (nums ? '<div class="phero-nums">' + nums.map(function (n) { return '<div><b>' + n[0] + '</b><span>' + n[1] + '</span></div>'; }).join('') + '</div>' : '') +
+      '</div>' + (cue ? '<a href="#" data-scroll="' + cue + '" class="scroll-cue">Rolar para ver mais<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></a>' : '') + '</header>';
+  }
+  function band(eb, quote, src, img) {
+    return '<section class="band"' + (img ? ' style="background-image:linear-gradient(90deg,rgba(11,20,40,.94),rgba(18,32,61,.8)),url(\'' + IMG(img) + '\')"' : '') + '><div class="wrap reveal"><p class="band-eb">' + eb + '</p><p class="band-q">' + quote + '</p>' + (src ? '<p class="band-src">' + src + '</p>' : '') + '</div></section>';
+  }
+  /* caixa vazia sinalizada "Aguardando relatórios" */
+  function wait(title, sub, cls, style) {
+    return '<div class="await hbox reveal ' + (cls || '') + '"' + (style ? ' style="' + style + '"' : '') + '><span class="aw-ic">⏳</span><b>Aguardando relatórios</b>' + (title ? '<p>' + title + '</p>' : '') + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  }
+  function waitStat(l) { return '<div class="await await-stat hbox reveal"><span class="aw-v">— —</span><p>' + l + '</p><b>Aguardando relatórios</b></div>'; }
+  function pdfBtns(path, title, light) {
+    if (!path) return '<div class="btn-row"><span class="btn wait">⏳ Relatório: aguardando arquivo</span></div>';
+    return '<div class="btn-row"><button class="btn" data-pdf="' + esc(path) + '" data-title="' + esc(title) + '">▣ Ver documento completo</button>' +
+      '<a class="btn ' + (light ? 'light' : 'ghost') + '" target="_blank" rel="noopener" href="' + href(path) + '">↗ Abrir em nova aba</a></div>';
+  }
+  function hbars(rows, fmt, color) {
+    var max = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
+    return '<div class="hbars">' + rows.map(function (r) {
+      return '<div class="hb reveal"><div class="hb-l">' + r.l + '</div><div class="hb-t"><i style="width:' + (r.v / max * 100) + '%;background:' + (r.c || color || C.red) + '"></i></div><div class="hb-v">' + fmt(r.v) + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function donut(parts, center, sub) {
+    var tot = sum(parts, function (p) { return p.v; }), c = 2 * Math.PI * 80, off = 0;
+    var s = '<svg class="donut-svg" viewBox="0 0 200 200" style="width:170px;height:170px"><g transform="rotate(-90 100 100)">';
+    parts.forEach(function (p) { var len = p.v / tot * c; s += '<circle cx="100" cy="100" r="80" fill="none" stroke="' + p.c + '" stroke-width="26" stroke-dasharray="' + Math.max(0, len - 2) + ' ' + c + '" stroke-dashoffset="' + (-off) + '"/>'; off += len; });
+    return s + '</g><text x="100" y="96" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="28" fill="#12203D">' + center + '</text><text x="100" y="118" text-anchor="middle" font-size="11" fill="#5C6578">' + sub + '</text></svg>';
+  }
+  function cmp(label, a, b, fmt, inverse, note) {
+    var max = Math.max(a, b) || 1, v = a ? (b - a) / a * 100 : 0, good = (v > 0) !== !!inverse;
+    return '<div class="cmp card hbox reveal"><div class="cmp-h"><span class="lbl">' + label + '</span><span class="chg ' + (good ? 'up' : 'down') + '">' + (v > 0 ? '▲ ' : '▼ ') + P(Math.abs(v), 0) + '</span></div>' +
+      '<div class="cmp-r"><span>2025</span><div class="hb-t"><i style="width:' + (a / max * 100) + '%;background:#B9C4E0"></i></div><b>' + fmt(a) + '</b></div>' +
+      '<div class="cmp-r"><span>2026</span><div class="hb-t"><i style="width:' + (b / max * 100) + '%;background:' + C.red + '"></i></div><b>' + fmt(b) + '</b></div>' +
+      (note ? '<p class="note" style="margin-top:8px">' + note + '</p>' : '') + '</div>';
+  }
+  var reveal = function (ids) { ids.forEach(function (id) { [].forEach.call($(id).querySelectorAll('.reveal'), function (e) { e.classList.add('in'); }); }); };
+
+  /* canais de entrada da planilha → grupos legíveis */
+  var CH = [['Meta (Instagram/Facebook)', C.red], ['Google', C.blue], ['Site e landing pages', C.navy], ['Orgânico', C.teal], ['Indicação', C.gold], ['E-mail', '#8D99AE'], ['RD Station (sem origem)', '#C9D1E2'], ['Sem informação', '#E3E7F0']];
+  function chGroup(n) {
+    n = String(n || '').toUpperCase();
+    if (/INSTAGRAM|FACEBOOK|META/.test(n)) return CH[0][0];
+    if (/GOOGLE/.test(n)) return CH[1][0];
+    if (/SITE|LANDING/.test(n)) return CH[2][0];
+    if (/ORG/.test(n)) return CH[3][0];
+    if (/INDICA/.test(n)) return CH[4][0];
+    if (/MAIL/.test(n)) return CH[5][0];
+    if (/^RD/.test(n)) return CH[6][0];
+    return CH[7][0];
+  }
+  function groupCh(canais) { var g = {}; Object.keys(canais || {}).forEach(function (k) { var x = chGroup(k); g[x] = (g[x] || 0) + canais[k]; }); return g; }
+
+  /* ---------- render ---------- */
+  function render(D, SALES, LIB) {
+    tip = $('tip');
+    var FROM = D.info.from, TO = D.info.to, inP = function (id) { return id >= FROM && id <= TO; };
+    var M = SALES.filter(function (s) { return inP(s.id); }).map(function (s) {
+      var md = (D.media || {})[s.id] || null;
+      if (md) { md.inv = md.google.cost + md.meta.spend; md.res = md.google.conv + md.meta.conv; md.cpr = md.inv / md.res; }
+      return { id: s.id, label: labelOf(s.id), short: shortOf(s.id), s: s, ch: groupCh(s.canais), md: md };
+    });
+    var last = M[M.length - 1], pi = null;
+    var y25 = M.filter(function (m) { return m.id < '2026'; }), y26 = M.filter(function (m) { return m.id >= '2026'; });
+    var tot = function (a) { return { leads: sum(a, function (m) { return m.s.leads; }), qualif: sum(a, function (m) { return m.s.qualif; }), orc: sum(a, function (m) { return m.s.orc; }), vOrc: sum(a, function (m) { return m.s.vOrc; }), vendas: sum(a, function (m) { return m.s.vendas; }), vVendas: sum(a, function (m) { return m.s.vVendas; }), novos: sum(a, function (m) { return m.s.novos; }) }; };
+    var mtot = function (a) {
+      a = a.filter(function (m) { return m.md; });
+      var t = { gs: sum(a, function (m) { return m.md.google.cost; }), ms: sum(a, function (m) { return m.md.meta.spend; }), gconv: sum(a, function (m) { return m.md.google.conv; }), mconv: sum(a, function (m) { return m.md.meta.conv; }),
+        gimp: sum(a, function (m) { return m.md.google.imp; }), gcl: sum(a, function (m) { return m.md.google.clicks; }), mimp: sum(a, function (m) { return m.md.meta.imp; }), mcl: sum(a, function (m) { return m.md.meta.clicks; }),
+        reach: sum(a, function (m) { return m.md.meta.reach; }), engage: sum(a, function (m) { return m.md.meta.engage; }), video: sum(a, function (m) { return m.md.meta.video; }), n: a.length };
+      t.inv = t.gs + t.ms; t.res = t.gconv + t.mconv; t.cpr = t.inv / t.res; return t;
+    };
+    var T = tot(M), T25 = tot(y25), T26 = tot(y26), A25 = tot(y25), A26 = tot(y26);
+    ['leads', 'orc', 'vOrc', 'vendas', 'vVendas', 'qualif'].forEach(function (k) { A25[k] /= y25.length; A26[k] /= y26.length; });
+    var TM = mtot(M), TM25 = mtot(y25), TM26 = mtot(y26);
+    var pm = function (t, k) { return t[k] / t.n; };
+    var labels = M.map(function (m) { return m.short; }), fulls = M.map(function (m) { return m.label; });
+    var best = function (a, f) { return a.reduce(function (x, y) { return f(y) > f(x) ? y : x; }); };
+    var MD = M.filter(function (m) { return m.md; });
+    var bFat = best(M, function (m) { return m.s.vVendas; }), bLeads = best(M, function (m) { return m.s.leads; }), bOrc = best(M, function (m) { return m.s.orc; });
+    var bCpr = best(MD, function (m) { return -m.md.cpr; }), bConv = best(MD, function (m) { return m.md.meta.conv; }), bReach = best(MD, function (m) { return m.md.meta.reach; }), bRes = best(MD, function (m) { return m.md.res; });
+    var LB = LIB.filter(function (x) { return inP(x.m); }), cnt = function (f) { return LB.filter(function (x) { return x.f === f; }).length; };
+    var nE = cnt('e'), nR = cnt('r'), nC = cnt('c');
+    var plans = Object.keys(D.plans).filter(inP);
+    var g26 = function (k) { return (A26[k] / A25[k] - 1) * 100; }, gm = function (k) { return (pm(TM26, k) / pm(TM25, k) - 1) * 100; };
+    var sg = function (v) { return (v > 0 ? '+' : '') + N(v, 0) + '%'; };
+    var roas = T.vVendas / TM.inv, CS = D.consolidated;
+    var h = '';
+
+    /* ===================== PÁGINA 01 · ANÁLISE ===================== */
+    h += '<main class="page" data-page="analise">';
+    h += phero('01 · Análise consolidada · ' + esc(D.info.periodLabel), 'Do clique à venda: <span class="hl">resultados&nbsp;de marketing</span> da Makro Service',
+      'Mídia paga (Google Ads e Meta Ads), resultados comerciais e planejamento editorial da Makro Service, preparados por ' + esc(D.info.agency) + '.',
+      [[RK(TM.inv), 'investidos em mídia paga'], [N(TM.res, 0), 'conversões e conversas'], [N(T.leads), 'leads recebidos'], [RK(T.vVendas), 'em vendas fechadas']], 'resumo', true, 'loja');
+
+    h += fold('white', head('Resumo executivo', 'O que ' + M.length + ' meses de operação entregaram', 'Google Ads + Meta Ads e acompanhamento comercial · ' + esc(D.info.periodLabel) + '.') +
+      '<p class="plat reveal"><i class="g"></i>Mídia paga</p><div class="bignums">' +
+      stat(RK(TM.inv), 'Investimento em mídia paga', RK(TM.gs) + ' Google · ' + RK(TM.ms) + ' Meta') +
+      stat(N(TM.gconv, 0), 'Conversões no Google Ads', R(TM.gs / TM.gconv) + ' por conversão') +
+      stat(N(TM.mconv), 'Conversas iniciadas no Meta', R(TM.ms / TM.mconv) + ' por conversa') +
+      stat(R(TM.cpr), 'Custo médio por resultado', N(TM.res, 0) + ' resultados no período') + '</div>' +
+      '<p class="plat reveal" style="margin-top:30px"><i class="s"></i>Comercial</p><div class="bignums">' +
+      stat(N(T.leads), 'Leads recebidos', N(T26.leads) + ' só em 2026') +
+      stat(N(T.orc), 'Orçamentos enviados', RK(T.vOrc) + ' orçados') +
+      stat(N(T.vendas), 'Vendas fechadas', P(T.vendas / T.orc * 100) + ' dos orçamentos') +
+      stat(RK(T.vVendas), 'Faturamento das vendas', 'Ticket médio ' + R(T.vVendas / T.vendas)) + '</div>' +
+      '<div class="sumcards three q4" style="margin-top:22px">' + [
+        { tag: 'Meta · 2026', big: sg(gm('mconv')), unit: 'conversas por mês', text: N(pm(TM26, 'mconv'), 0) + ' conversas/mês em 2026, contra ' + N(pm(TM25, 'mconv'), 0) + ' em 2025, a ' + R(TM26.ms / TM26.mconv) + ' cada.' },
+        { tag: 'Google · 2026', big: R(TM26.gs / TM26.gconv), unit: 'por conversão', text: N(pm(TM26, 'gconv'), 0) + ' conversões/mês com ' + RK(pm(TM26, 'gs')) + '/mês investidos; CTR de ' + P(TM26.gcl / TM26.gimp * 100, 2) + '.' },
+        { tag: 'Comercial · 2026', big: sg(g26('leads')), unit: 'leads por mês', text: N(A26.leads, 0) + ' leads/mês em 2026 e ' + RK(A26.vVendas) + '/mês em vendas, contra ' + N(A25.leads, 0) + ' leads e ' + RK(A25.vVendas) + ' em 2025.' },
+        { tag: 'Conteúdo · total', big: N(LB.length), unit: 'posts planejados', text: N(nE) + ' estáticos, ' + N(nR) + ' reels e ' + N(nC) + ' carrosséis em ' + plans.length + ' planos mensais.' }
+      ].map(function (s) { return '<div class="sumcard hbox reveal"><span class="tag g">' + esc(s.tag) + '</span><b>' + esc(s.big) + '</b><span class="u">' + esc(s.unit) + '</span><p>' + esc(s.text) + '</p></div>'; }).join('') + '</div>' +
+      '<p class="note reveal">' + esc(D.info.mediaNote) + ' ' + esc(D.info.salesNote) + ' Médias mensais: 2025 = ago a dez (5 meses); 2026 = jan a out (10 meses).</p>', 'resumo');
+
+    h += fold('light', head('Investimento', 'Para onde foi a verba e o que ela trouxe', 'Investimento e resultados de mídia paga mês a mês, por plataforma.') +
+      '<div class="inv-grid"><div class="chart-card hbox reveal"><p class="table-title">Divisão do investimento</p><div class="donut-wrap">' +
+      donut([{ v: TM.gs, c: C.blue }, { v: TM.ms, c: C.teal }], P(TM.gs / TM.inv * 100, 0), 'Google Ads') +
+      '<div class="donut-legend"><div class="row"><span class="sw" style="background:' + C.blue + '"></span><span>Google Ads</span><b>' + R(TM.gs) + '</b></div><div class="row"><span class="sw" style="background:' + C.teal + '"></span><span>Meta Ads</span><b>' + R(TM.ms) + '</b></div>' +
+      '<div class="row"><span class="sw" style="background:#D7DEE8"></span><span>Média mensal</span><b>' + R(TM.inv / TM.n) + '</b></div></div></div></div>' +
+      card('chInv', 'Investimento mensal', 'R$ por plataforma', legend([['Google Ads', C.blue], ['Meta Ads', C.teal]])) + '</div>' +
+      '<div class="chart-grid" style="margin-top:22px">' + card('chRes', 'Resultados de mídia por mês', 'Conversões Google + conversas Meta · passe o mouse para ver o custo', legend([['Conversões Google', C.blue], ['Conversas Meta', C.teal]])) +
+      card('chCpr', 'Custo por resultado', 'R$ por conversão (Google) e por conversa (Meta)', legend([['Google Ads', C.blue], ['Meta Ads', C.teal]])) + '</div>' +
+      '<div class="cmp-grid" style="margin-top:22px">' + cmp('Investimento por mês', pm(TM25, 'inv'), pm(TM26, 'inv'), RK) + cmp('Resultados por mês', pm(TM25, 'res'), pm(TM26, 'res'), function (v) { return N(v); }) +
+      cmp('Custo por resultado', TM25.cpr, TM26.cpr, R, true) + cmp('Alcance Meta por mês', pm(TM25, 'reach'), pm(TM26, 'reach'), function (v) { return N(v); }) + '</div>');
+
+    h += band('Destaque de 2026', 'Com <b>' + RK(pm(TM26, 'inv')) + ' por mês</b> em mídia, a Makro Service passou a receber <b>' + N(pm(TM26, 'mconv'), 0) + ' conversas por mês no WhatsApp</b> pelo Meta (' + sg(gm('mconv')) + ' sobre 2025). No Google, o foco em produtos trouxe ' + N(pm(TM26, 'gconv'), 0) + ' conversões por mês a ' + R(TM26.gs / TM26.gconv) + ' cada.', 'Médias mensais de 2026 (jan–out) vs. 2025 (ago–dez) · relatórios de tráfego pago', 'cabos');
+
+    var C26 = CS[0];
+    var KK = function (v) { return v >= 1000 ? 'R$ ' + N(v / 1000, 1) + ' mil' : 'R$ ' + N(v, 0); };
+    var campCard = function (c, kind) {
+      return '<div class="card hbox reveal camp"><p class="table-title">' + esc(c.nome) + '</p><div class="camp-n">' +
+        (kind === 'm' ? '<div><b>' + N(c.reach) + '</b><span>alcance</span></div><div><b>' + N(c.conv) + '</b><span>conversas</span></div><div><b>' + KK(c.spend) + '</b><span>investido</span></div>'
+          : '<div><b>' + N(c.clicks) + '</b><span>cliques</span></div><div><b>' + N(c.conv, 0) + '</b><span>conversões</span></div><div><b>' + KK(c.cost) + '</b><span>investido</span></div>') +
+        '</div><p class="note">' + (kind === 'm' ? (c.conv >= 10 ? R(c.spend / c.conv) + ' por conversa · ' : 'Campanha de alcance/divulgação · ') + N(c.imp) + ' impressões' : (c.conv ? R(c.cost / c.conv) + ' por conversão · ' : '') + 'CTR de ' + P(c.clicks / c.imp * 100, 2)) + '</p></div>';
+    };
+    h += fold('dark', head('Meta Ads · Facebook & Instagram', 'Conversas no WhatsApp com custo baixo', 'Campanhas de ' + esc(C26.periodo) + ', segundo o relatório consolidado de 2026.', 'ondark') +
+      '<div class="camp-grid three">' + C26.metaCampaigns.slice(0, 6).map(function (c) { return campCard(c, 'm'); }).join('') + '</div>' +
+      '<div class="chart-grid" style="margin-top:22px">' + card('chMconv', 'Conversas iniciadas por mês', 'Meta Ads · conversas por mensagem (WhatsApp)', legend([['Conversas', C.teal]])) +
+      card('chReach', 'Alcance mensal', 'Pessoas alcançadas pelos anúncios do Meta', legend([['Alcance', C.gold]])) + '</div>' +
+      '<div class="btn-row" style="margin-top:22px"><button class="btn" data-pdf="' + esc(C26.file) + '" data-title="' + esc(C26.label) + '">▣ Ver relatório consolidado 2026</button></div>');
+
+    h += fold('white', head('Google Ads · Pesquisa', 'Mais conversões com menos impressões', 'Em nov/25 a conta passou a concentrar a verba na campanha de produtos: as impressões caíram de mais de 120 mil para cerca de 7 mil por mês, e as conversões seguiram entre 210 e 380 por mês.') +
+      '<div class="camp-grid two">' + C26.googleCampaigns.map(function (c) { return campCard(c, 'g'); }).join('') + '</div>' +
+      '<div class="chart-grid" style="margin-top:22px">' + card('chCtr', 'Taxa de cliques (CTR)', '% por plataforma', legend([['Google Ads', C.blue], ['Meta Ads', C.teal]])) +
+      card('chLost', 'Impressões perdidas por orçamento', '% da Pesquisa do Google perdida por falta de verba', legend([['Perdidas por orçamento', C.red]])) + '</div>' +
+      '<p class="note reveal">Em 2026, a parcela de impressões perdidas por orçamento ficou entre ' + P(Math.min.apply(null, y26.map(function (m) { return m.md.google.lostBudget; })), 0) + ' e ' + P(Math.max.apply(null, y26.map(function (m) { return m.md.google.lostBudget; })), 0) + ': há demanda de busca não atendida — tema central da recomendação (página 04).</p>');
+
+    h += fold('light', head('Resultados comerciais', 'Leads, orçamentos e vendas mês a mês', 'Passe o mouse sobre as barras para ver os valores de cada mês.') +
+      '<div class="chart-grid">' + card('chLeads', 'Leads recebidos', 'Por mês de contato · novos clientes e base', legend([['Clientes novos', C.red], ['Base / outros', C.gray]])) +
+      card('chFat', 'Faturamento das vendas', 'R$ fechados por mês de contato do lead', legend([['Faturamento', C.teal]])) + '</div>' +
+      '<div class="cmp-grid" style="margin-top:22px">' + cmp('Leads por mês', A25.leads, A26.leads, function (v) { return N(v); }) + cmp('Orçamentos por mês', A25.orc, A26.orc, function (v) { return N(v); }) +
+      cmp('Vendas por mês', A25.vendas, A26.vendas, function (v) { return N(v, 1); }) + cmp('Faturamento por mês', A25.vVendas, A26.vVendas, RK) + '</div>');
+
+    var fun = [[T.leads, 'Leads recebidos', 'todos os canais', R(TM.inv / T.leads) + '<br>de mídia por lead'], [T.qualif, 'Leads qualificados', P(T.qualif / T.leads * 100) + ' dos leads'], [T.orc, 'Orçamentos enviados', RK(T.vOrc) + ' orçados'], [T.vendas, 'Vendas fechadas', RK(T.vVendas) + ' faturados', R(TM.inv / T.vendas) + '<br>de mídia por venda']];
+    h += fold('dark', head('Funil', 'Do investimento à venda', esc(D.info.periodLabel) + '. O custo de mídia por lead e por venda considera todo o investimento dividido por todos os leads e vendas da planilha.', 'ondark') +
+      '<div class="sfunnel"><div class="sf invest reveal"><div class="sf-l"><b>Investimento em mídia</b><small>Google ' + RK(TM.gs) + ' · Meta ' + RK(TM.ms) + '</small></div><div class="sf-bar"><i style="width:100%">' + R(TM.inv) + '</i></div><div class="sf-r"><b>' + N(TM.res, 0) + '</b>resultados de mídia</div></div>' +
+      fun.map(function (f, i) {
+        var w = Math.max(8, Math.sqrt(f[0] / T.leads) * 100), rate = i ? P(f[0] / fun[i - 1][0] * 100) : '';
+        return '<div class="sf reveal"><div class="sf-l"><b>' + f[1] + '</b><small>' + f[2] + '</small></div><div class="sf-bar"><i style="width:' + w + '%">' + N(f[0]) + '</i></div><div class="sf-r">' + (f[3] ? '<b>' + f[3].split('<br>')[0] + '</b>' + f[3].split('<br>')[1] : rate ? '<b>' + rate + '</b>da etapa anterior' : '') + '</div></div>';
+      }).join('') + '</div>' +
+      '<p class="note reveal">Largura das barras em escala de raiz quadrada. Vendas fechadas somam ' + RK(T.vVendas) + ', ou ' + R(roas) + ' para cada R$ 1 investido em mídia — as vendas incluem todos os canais, por isso a relação é indicativa, não um retorno atribuído.</p>');
+
+    var chTot = {}; M.forEach(function (m) { Object.keys(m.ch).forEach(function (k) { chTot[k] = (chTot[k] || 0) + m.ch[k]; }); });
+    var chRows = CH.filter(function (c) { return chTot[c[0]]; }).map(function (c) { return { l: c[0], v: chTot[c[0]], c: c[1] }; }).sort(function (a, b) { return b.v - a.v; });
+    h += fold('white', head('Canais de entrada', 'De onde vêm os leads', 'Distribuição dos leads pelo canal de entrada registrado na planilha comercial.') +
+      '<div class="inv-grid"><div class="chart-card hbox reveal"><p class="table-title">Leads por canal · todo o período</p>' + hbars(chRows, function (v) { return N(v) + ' · ' + P(v / T.leads * 100, 0); }).replace('class="hbars"', 'class="hbars compact"') + '</div>' +
+      card('chCh', 'Canal de entrada por mês', 'Leads por grupo de canal', legend(CH.slice(0, 7).map(function (c) { return [c[0], c[1]]; }))) + '</div>' +
+      '<div class="disclaimer reveal" style="margin-top:22px"><span>ⓘ</span><span>' + esc(D.info.channelNote) + '</span></div>');
+
+    var ach = [
+      { tag: 'Meta Ads', big: N(bConv.md.meta.conv), title: 'Recorde de conversas no Meta', text: '<b>' + esc(bConv.label) + '</b>, a ' + R(bConv.md.meta.spend / bConv.md.meta.conv) + ' por conversa.' },
+      { tag: 'Meta Ads', big: '1.590', title: 'Conversas do anúncio “CNPJ e atacado”', text: '93% das 1.717 conversas do Meta em 2026 vieram das duas versões deste anúncio.' },
+      { tag: 'Mídia paga', big: R(bCpr.md.cpr), title: 'Menor custo por resultado', text: '<b>' + esc(bCpr.label) + '</b>: ' + N(bCpr.md.res, 0) + ' conversões e conversas com ' + R(bCpr.md.inv) + ' investidos.' },
+      { tag: 'Meta Ads', big: N(bReach.md.meta.reach), title: 'Maior alcance mensal', text: '<b>' + esc(bReach.label) + '</b>, puxado pelo Dia do Eletricista (5ª edição) e pelo Clube do Eletricista.' },
+      { tag: 'Vendas', big: RK(bFat.s.vVendas), title: 'Maior faturamento mensal', text: '<b>' + esc(bFat.label) + '</b>: ' + N(bFat.s.vendas) + ' vendas de leads do mês, ticket médio de ' + R(bFat.s.vVendas / bFat.s.vendas) + '.' },
+      { tag: 'Demanda', big: N(bLeads.s.leads), title: 'Recorde de leads em um mês', text: '<b>' + esc(bLeads.label) + '</b>, contra ' + N(A25.leads, 0) + ' leads/mês na média de 2025.' },
+      { tag: 'Vendas', big: N(bOrc.s.orc), title: 'Mais orçamentos em um mês', text: '<b>' + esc(bOrc.label) + '</b>, somando ' + RK(bOrc.s.vOrc) + ' orçados.' },
+      { tag: 'Conteúdo', big: N(LB.length), title: 'Posts planejados', text: plans.length + ' planos mensais com <b>' + N(nR) + ' reels</b>, ' + N(nE) + ' estáticos e ' + N(nC) + ' carrosséis.' }
+    ];
+    h += fold('dark', head('Principais conquistas', 'O que vale celebrar', '', 'ondark') + '<div class="ach-grid">' +
+      ach.map(function (a) { return '<div class="ach hbox reveal"><span class="tag ' + (a.tag === 'Google Ads' ? 'g' : a.tag === 'Meta Ads' ? '' : 'y') + '">' + esc(a.tag) + '</span><div class="big" style="margin-top:10px">' + esc(a.big) + '</div><h4>' + esc(a.title) + '</h4><p>' + a.text + '</p></div>'; }).join('') + '</div>');
+
+    h += fold('light', head('Linha do tempo', 'Um destaque por mês', 'Selecione um mês para ver os números de mídia e comerciais.') +
+      '<div class="tlsel reveal"><div class="tl-track" id="tlTrack" style="grid-template-columns:repeat(' + M.length + ',1fr)">' + M.map(function (m) { return '<button data-tl="' + m.id + '"><i></i><span>' + esc(m.short) + '</span></button>'; }).join('') + '</div><div id="tlCard"></div></div>');
+    h += pager(0) + '</main>';
+
+    /* ===================== PÁGINA 02 · RELATÓRIOS ===================== */
+    h += '<main class="page" data-page="relatorios">';
+    h += phero('02 · Relatórios', 'Resultados <span class="hl">mês a&nbsp;mês</span>', 'Os ' + MD.length + ' relatórios mensais de tráfego pago e os 2 consolidados, com o acompanhamento comercial de cada mês e acesso ao documento original.',
+      [[MD.length, 'relatórios mensais'], ['2', 'consolidados'], [R(last.md.inv), 'investidos em ' + esc(last.short)], [N(last.md.res, 0), 'resultados em ' + esc(last.short)]], 'mapa', false, 'escritorio');
+
+
+    var mapCard = function (id, title, f, fmt, leg) { var b = best(M, f), a = sum(M, f) / M.length; return '<div class="chart-card hbox reveal mapc"><div class="chart-head"><div><p class="table-title">' + title + '</p><p class="mapc-best"><b>' + fmt(a) + '</b><span>média mensal · maior: ' + esc(b.short) + ' (' + fmt(f(b)) + ')</span></p></div>' + (leg || '') + '</div><div class="chart" id="' + id + '"></div></div>'; };
+    h += fold('light', head('Mapa do período', 'Os ' + M.length + ' meses em quatro indicadores', 'Passe o mouse para ver os valores. Clique em uma barra para abrir o mês.') +
+      '<div class="chart-grid">' +
+      mapCard('mapInv', 'Investimento em mídia', function (m) { return m.md.inv; }, RK, legend([['Google', C.blue], ['Meta', C.teal]])) +
+      mapCard('mapRes', 'Resultados de mídia', function (m) { return m.md.res; }, function (v) { return N(v, 0); }, legend([['Google', C.blue], ['Meta', C.teal]])) +
+      mapCard('mapLeads', 'Leads recebidos', function (m) { return m.s.leads; }, function (v) { return N(v); }) +
+      mapCard('mapFat', 'Faturamento das vendas', function (m) { return m.s.vVendas; }, RK) + '</div>', 'mapa');
+
+    h += band('Como ler os relatórios', 'Cada relatório traz a visão geral de <b>Google Ads</b> e <b>Meta Ads</b>, as campanhas, palavras-chave, cidades e os principais anúncios do mês. O acompanhamento comercial mostra o que aconteceu depois do contato.', 'Resultado = conversões do Google Ads + conversas por mensagem iniciadas no Meta Ads', 'balcao');
+
+    var consPanels = CS.map(function (c) {
+      var set = M.filter(function (m) { return m.id >= c.from && m.id <= c.to; }), t = tot(set), mt = mtot(set);
+      var tile = function (l, val) { return '<div class="ct hbox"><span>' + l + '</span><b>' + val + '</b></div>'; };
+      return '<article class="cons hbox reveal"><div class="cons-h"><div><span class="tag y">' + esc(c.periodo) + '</span><h3>' + esc(c.label) + '</h3><p>' + esc(c.intro) + '</p></div>' +
+        '<div class="cons-tot"><b>' + R(mt.inv) + '</b><span>investimento em mídia · ' + set.length + ' meses</span></div></div>' +
+        '<div class="cons-cols"><div><p class="plat"><i class="g"></i>Google Ads</p><div class="cons-grid">' +
+        tile('Impressões', N(mt.gimp)) + tile('Cliques', N(mt.gcl)) + tile('CTR', P(mt.gcl / mt.gimp * 100, 2)) + tile('Investimento', R(mt.gs)) + tile('Conversões', N(mt.gconv, 0)) + tile('Custo/conversão', R(mt.gs / mt.gconv)) + '</div></div>' +
+        '<div><p class="plat"><i class="m"></i>Meta Ads</p><div class="cons-grid">' +
+        tile('Impressões', N(mt.mimp)) + tile('Cliques', N(mt.mcl)) + tile('CTR', P(mt.mcl / mt.mimp * 100, 2)) + tile('Investimento', R(mt.ms)) + tile('Conversas', N(mt.mconv)) + tile('Custo/conversa', R(mt.ms / mt.mconv)) + '</div></div></div>' +
+        '<p class="plat" style="margin-top:22px"><i class="s"></i>Comercial</p><div class="cons-grid" style="grid-template-columns:repeat(6,1fr)">' +
+        tile('Leads', N(t.leads)) + tile('Qualificados', N(t.qualif)) + tile('Orçamentos', N(t.orc)) + tile('Valor orçado', RK(t.vOrc)) + tile('Vendas', N(t.vendas)) + tile('Faturamento', RK(t.vVendas)) + '</div>' +
+        '<p class="plat" style="margin-top:26px">Destaques do período</p><div class="cons-hl">' + c.destaques.map(function (d) { return '<div><b>' + esc(d.big) + '</b><span>' + esc(d.t) + '</span><small>' + esc(d.p) + '</small></div>'; }).join('') + '</div>' +
+        pdfBtns(c.file, c.label) + '</article>';
+    });
+    h += fold('dark', head('Consolidados', 'Visões de período', 'Escolha o ano para ver os indicadores de Google Ads, Meta Ads e do comercial no período.', 'ondark') +
+      '<div class="chips cons-chips reveal" id="consChips">' + CS.map(function (c, i) { return '<button data-cons="' + i + '">' + esc(c.short) + '</button>'; }).join('') + '</div><div id="consDetail"></div>' +
+      '<p class="note reveal">Indicadores somados dos relatórios mensais; conferem com os totais dos relatórios consolidados. O consolidado de 2025 cobre ago a dez.</p>');
+    h += fold('light', head('Explorar mês', 'Detalhe do mês', 'Escolha um mês para ver todos os indicadores, a variação contra o mês anterior e o relatório original.') +
+      '<div class="chips reveal" id="repChips">' + M.slice().reverse().map(function (m) { return '<button data-m="' + m.id + '">' + esc(m.short) + '</button>'; }).join('') + '</div><div id="repDetail"></div>', 'explorar');
+    h += pager(1) + '</main>';
+
+    /* ===================== PÁGINA 03 · CONTEÚDOS ===================== */
+    h += '<main class="page" data-page="conteudos">';
+    h += phero('03 · Conteúdos', 'Biblioteca de <span class="hl">conteúdo</span>', 'Estáticos, reels e carrosséis dos ' + plans.length + ' planos mensais de conteúdo, organizados por formato e filtráveis por mês.',
+      [[N(nE), 'estáticos'], [N(nR), 'reels'], [N(nC), 'carrosséis'], [plans.length, 'planos mensais']], 'cvisao', false, 'gravacao');
+    var themes = (D.themes || []).map(function (t) { return { l: t.l, v: LB.filter(function (x) { var s = x.t.toLowerCase(); return t.k.some(function (k) { return s.indexOf(k) > -1; }); }).length }; }).sort(function (a, b) { return b.v - a.v; });
+    h += fold('white', head('Visão geral', 'Cadência e formatos', 'Quantidade de posts planejados por formato em cada mês e os temas mais presentes nas legendas.') +
+      '<div class="chart-grid">' + card('chFmt', 'Posts planejados por mês', 'Estáticos, reels e carrosséis', legend([['Estáticos', C.red], ['Reels', C.blue], ['Carrosséis', C.teal], ['Stories', C.gold]])) +
+      '<div class="chart-card hbox reveal"><p class="table-title">Temas em pauta</p><p class="chart-sub" style="margin-bottom:14px">Posts cuja legenda menciona cada tema (um post pode ter mais de um)</p>' + hbars(themes, function (v) { return v + ' posts'; }).replace('class="hbars"', 'class="hbars compact"') + '</div></div>' +
+      '<div class="disclaimer reveal" style="margin-top:22px"><span>ⓘ</span><span>' + esc(D.info.contentNote) + '</span></div>', 'cvisao');
+    var libChips = function (k) { return '<div class="chips lib-chips" data-lib="' + k + '">' + plans.slice().reverse().map(function (id) { return '<button data-lm="' + id + '">' + esc(shortOf(id)) + '</button>'; }).join('') + '</div>'; };
+    h += fold('light', head('Biblioteca · 01', 'Estáticos', 'Posts de imagem única planejados para o feed. Clique para ampliar.') + libChips('e') + '<div class="lib-grid" id="lib-e"></div><div class="lib-more" id="more-e"></div>', 'lib-est');
+    h += fold('white', head('Biblioteca · 02', 'Carrosséis', 'Posts com várias telas. Clique para ver a capa e as demais telas do carrossel.') + libChips('c') + '<div class="lib-grid" id="lib-c"></div><div class="lib-more" id="more-c"></div>', 'lib-car');
+    h += pager(2) + '</main>';
+
+    /* ===================== PÁGINA 04 · RECOMENDAÇÃO ===================== */
+    var RC = D.recommendation;
+    var cr25 = T25.vendas / T25.orc * 100, cr26 = T26.vendas / T26.orc * 100;
+    var lost26 = sum(y26, function (m) { return m.md.google.lostBudget; }) / y26.length;
+    h += '<main class="page" data-page="recomendacao">';
+    h += phero('04 · Recomendação estratégica', 'Os próximos passos da&nbsp;<span class="hl">Makro&nbsp;Service</span>', esc(RC.intro), null, 'diag', false, 'torres');
+    var diag = [
+      [P(lost26, 0), 'impressões perdidas por orçamento (média 2026)', 'O Google tem demanda sem verba', 'Com investimento estável em ~' + RK(pm(TM26, 'gs')) + '/mês, a maior parte das buscas que poderiam exibir os anúncios ficou sem anúncio. Out/26: ' + P(last.md.google.lostBudget, 2) + '.', 'warn'],
+      [R(TM26.ms / TM26.mconv), 'por conversa no Meta em 2026', 'Meta virou canal de conversas', N(TM26.mconv) + ' conversas em 2026 (' + N(pm(TM26, 'mconv'), 0) + '/mês, ' + sg(gm('mconv')) + ' sobre 2025), 97% delas na Campanha de Leads J9.', ''],
+      ['93%', 'das conversas do Meta vêm de um anúncio', 'Dependência de um único criativo', '“CNPJ e atacado” trouxe 1.590 das 1.717 conversas de 2026. Anúncios de alcance (Awareness, Clube) geraram 3 ou menos.', 'warn'],
+      [R(TM26.cpr), 'por resultado de mídia em 2026', 'Custo por resultado', 'Em 2025 (ago–dez) o custo médio foi ' + R(TM25.cpr) + ', com o Google ainda em campanhas de remarketing e concorrentes de alto volume.', TM26.cpr > TM25.cpr * 1.1 ? 'warn' : ''],
+      [sg(g26('leads')), 'leads por mês em 2026', 'A demanda comercial cresceu', 'Média de ' + N(A26.leads, 0) + ' leads/mês em 2026 (jan–out), contra ' + N(A25.leads, 0) + ' em 2025 (ago–dez).', ''],
+      [P(cr26), 'dos orçamentos viram venda (2026)', 'Conversão de orçamento em venda', 'Em 2025 (ago–dez) a taxa foi de ' + P(cr25) + '. ' + (cr25 - cr26 > 1 ? 'Mais orçamentos, mas a taxa caiu: vale acompanhar melhor os orçamentos abertos.' : cr26 - cr25 > 1 ? 'A taxa subiu junto com o volume de orçamentos.' : 'A taxa ficou estável com mais orçamentos por mês.'), cr25 - cr26 > 1 ? 'warn' : '']
+    ];
+    h += fold('white', head('Diagnóstico', 'O que os dados mostram') + '<div class="diag-grid">' +
+      diag.map(function (d) { return '<div class="diag card hbox reveal ' + d[4] + '"><div class="big' + (d[4] ? '' : ' teal') + '">' + d[0] + '</div><span class="lbl">' + d[1] + '</span><h4>' + esc(d[2]) + '</h4><p>' + esc(d[3]) + '</p></div>'; }).join('') + '</div>', 'diag');
+
+    h += fold('dark', head('Mensuração', 'Do investimento à venda', 'Funil de 2026 (jan–out). O próximo passo é atribuir cada venda ao canal que gerou o lead.', 'ondark') +
+      '<div class="funnel">' + [[RK(TM26.inv), 'Investimento', 'Google ' + RK(TM26.gs) + ' · Meta ' + RK(TM26.ms)], [N(TM26.res, 0), 'Resultados de mídia', N(TM26.gconv, 0) + ' conversões + ' + N(TM26.mconv) + ' conversas'], [N(T26.leads), 'Leads (todos os canais)', 'planilha comercial'], [N(T26.orc), 'Orçamentos', RK(T26.vOrc) + ' orçados'], [N(T26.vendas), 'Vendas', RK(T26.vVendas) + ' faturados'], ['?', 'Retorno por canal', 'próxima etapa: origem do lead em cada venda', 1]].map(function (f, i) {
+        return '<div class="fn hbox reveal' + (f[3] ? ' miss' : '') + '" style="--w:' + (100 - i * 10) + '%"><b>' + f[0] + '</b><span>' + f[1] + '</span><small>' + f[2] + '</small></div>';
+      }).join('') + '</div>');
+
+    h += fold('light', head('Qualidade dos dados', 'Ajustes que destravam a análise de retorno') + '<div class="op-grid">' + [
+      ['Canal de entrada', 'Origem padronizada', 'Coexistem três classificações (Site/LP/Orgânico/Meta até jan/26; “RD” de fev a set/26; Instagram/Indicação/Google em out/26). Sem a origem, não dá para dizer quantas vendas vieram de cada mídia.'],
+      ['Vendas', 'Valor e data em toda venda', 'Em out/26, 218 leads marcados como “Fechou? = Sim” não têm orçamento nem valor. Eles ficaram fora da contagem de vendas desta apresentação.'],
+      ['Conversões', 'Conversão de mídia × lead', 'O Google registrou ' + N(TM26.gconv, 0) + ' conversões e o Meta ' + N(TM26.mconv) + ' conversas em 2026; a planilha tem ' + N(T26.leads) + ' leads. Vale revisar o que cada conversão do Google conta.']
+    ].map(function (o) { return '<article class="op card hbox reveal"><div><span class="tag y">' + esc(o[0]) + '</span><h4>' + esc(o[1]) + '</h4><p>' + esc(o[2]) + '</p></div></article>'; }).join('') + '</div>');
+
+    h += band('Prioridade nº 1', '<b>Lead sem origem não tem retorno medido.</b> Registrar o canal de cada lead e o valor de cada venda é o passo que liga o investimento de mídia ao faturamento.', 'Ação 01 do plano', 'eletricista');
+    h += fold('white', head('Plano de ação', 'Ações prioritárias para o próximo período', 'Ordenadas por impacto na mensuração e na geração de demanda.') +
+      '<div class="act-grid">' + RC.acoes.map(function (a, i) {
+        return '<div class="act hbox reveal"><div class="act-top"><span class="act-n">0' + (i + 1) + '</span><span class="tag ' + (a.tag === 'Google Ads' ? 'g' : a.tag === 'Dados comerciais' ? 'y' : a.tag === 'Conteúdo' ? 'plan' : '') + '">' + esc(a.tag) + '</span></div><h4>' + esc(a.t) + '</h4><p>' + esc(a.p) + '</p></div>';
+      }).join('') + '</div>');
+
+    h += pager(3) + '<footer class="closing" id="contato"><div class="wrap"><h3>Obrigado.</h3><p>' + esc(D.info.closing) + '</p><p class="contact">Qualquer dúvida, fale com a gente.</p><a class="jq-wordmark" href="https://j9mkt.com.br" target="_blank" rel="noopener"><img src="assets/logo-j9.png" alt="J9 Marketing"></a><a href="#analise" class="back-top">Voltar ao início ↑</a><p class="credit">Atualizado em ' + esc(D.info.updated.split('-').reverse().join('/')) + '. Imagens de capa geradas com Magnific. Peças de conteúdo extraídas dos planos mensais originais.</p></div></footer>';
+    h += '</main>';
+
+    $('app').innerHTML = h;
+
+    /* ---------- gráficos ---------- */
+    var Nf = function (v) { return N(v); }, N0 = function (v) { return N(v, 0); };
+    var Rk = function (v) { return 'R$' + N(v / 1000, 1) + ' mil'; };
+    chart($('chInv'), { title: 'Investimento', labels: labels, full: fulls, partial: pi, axis: function (v) { return 'R$' + N(v); }, fmt: R,
+      series: [{ name: 'Google Ads', color: C.blue, values: M.map(function (m) { return m.md.google.cost; }) }, { name: 'Meta Ads', color: C.teal, values: M.map(function (m) { return m.md.meta.spend; }) }],
+      extra: function (i) { return '<div class="r"><span>Total</span><b>' + R(M[i].md.inv) + '</b></div>'; } });
+    chart($('chRes'), { title: 'Resultados', labels: labels, full: fulls, partial: pi, axis: Nf, fmt: N0,
+      series: [{ name: 'Conversões Google', color: C.blue, values: M.map(function (m) { return m.md.google.conv; }) }, { name: 'Conversas Meta', color: C.teal, values: M.map(function (m) { return m.md.meta.conv; }) }],
+      extra: function (i) { return '<div class="r"><span>Custo/resultado</span><b>' + R(M[i].md.cpr) + '</b></div>'; } });
+    chart($('chCpr'), { title: 'Custo por resultado', line: true, labels: labels, full: fulls, partial: pi, axis: function (v) { return 'R$' + N(v); }, fmt: R,
+      series: [{ name: 'Google (por conversão)', color: C.blue, values: M.map(function (m) { return m.md.google.cost / m.md.google.conv; }) }, { name: 'Meta (por conversa)', color: C.teal, values: M.map(function (m) { return m.md.meta.spend / m.md.meta.conv; }) }] });
+    chart($('chMconv'), { title: 'Conversas', labels: labels, full: fulls, partial: pi, axis: Nf, fmt: Nf,
+      series: [{ name: 'Conversas', color: C.teal, values: M.map(function (m) { return m.md.meta.conv; }) }],
+      extra: function (i) { return '<div class="r"><span>Custo/conversa</span><b>' + R(M[i].md.meta.spend / M[i].md.meta.conv) + '</b></div>'; } });
+    chart($('chReach'), { title: 'Alcance', labels: labels, full: fulls, partial: pi, axis: function (v) { return N(v / 1000, 0) + ' mil'; }, fmt: Nf,
+      series: [{ name: 'Alcance', color: C.gold, values: M.map(function (m) { return m.md.meta.reach; }) }] });
+    chart($('chCtr'), { title: 'CTR', line: true, labels: labels, full: fulls, partial: pi, axis: function (v) { return N(v, 0) + '%'; }, fmt: function (v) { return P(v, 2); },
+      series: [{ name: 'Google Ads', color: C.blue, values: M.map(function (m) { return m.md.google.clicks / m.md.google.imp * 100; }) }, { name: 'Meta Ads', color: C.teal, values: M.map(function (m) { return m.md.meta.clicks / m.md.meta.imp * 100; }) }] });
+    chart($('chLost'), { title: 'Impressões perdidas', line: true, labels: labels, full: fulls, partial: pi, axis: function (v) { return N(v, 0) + '%'; }, fmt: function (v) { return P(v, 2); },
+      series: [{ name: 'Perdidas por orçamento', color: C.red, values: M.map(function (m) { return m.md.google.lostBudget; }) }] });
+    chart($('chLeads'), { title: 'Leads', labels: labels, full: fulls, partial: pi, axis: Nf, fmt: Nf,
+      series: [{ name: 'Clientes novos', color: C.red, values: M.map(function (m) { return m.s.novos; }) }, { name: 'Base / outros', color: C.gray, values: M.map(function (m) { return m.s.leads - m.s.novos; }) }],
+      extra: function (i) { return '<div class="r"><span>Total</span><b>' + N(M[i].s.leads) + '</b></div>'; } });
+    chart($('chFat'), { title: 'Faturamento', labels: labels, full: fulls, partial: pi, axis: function (v) { return N(v / 1000, 0) + ' mil'; }, fmt: R,
+      series: [{ name: 'Faturamento', color: C.teal, values: M.map(function (m) { return m.s.vVendas; }) }],
+      extra: function (i) { var s = M[i].s; return '<div class="r"><span>Vendas</span><b>' + N(s.vendas) + '</b></div><div class="r"><span>Ticket médio</span><b>' + (s.vendas ? R(s.vVendas / s.vendas) : '—') + '</b></div>'; } });
+    chart($('chCh'), { title: 'Canais', labels: labels, full: fulls, partial: pi, axis: Nf, fmt: Nf,
+      series: CH.map(function (c) { return { name: c[0], color: c[1], values: M.map(function (m) { return m.ch[c[0]] || 0; }) }; }) });
+    var goMonth = function (i) { selRep(M[i].id); setTimeout(function () { $('explorar').scrollIntoView({ behavior: 'smooth' }); }, 30); };
+    var mk = function (id, series, axis, fmt) { chart($(id), { title: id, labels: labels, full: fulls, partial: pi, axis: axis, fmt: fmt, series: series, click: goMonth }); };
+    mk('mapInv', [{ name: 'Google Ads', color: C.blue, values: M.map(function (m) { return m.md.google.cost; }) }, { name: 'Meta Ads', color: C.teal, values: M.map(function (m) { return m.md.meta.spend; }) }], function (v) { return 'R$' + N(v); }, R);
+    mk('mapRes', [{ name: 'Conversões Google', color: C.blue, values: M.map(function (m) { return m.md.google.conv; }) }, { name: 'Conversas Meta', color: C.teal, values: M.map(function (m) { return m.md.meta.conv; }) }], Nf, N0);
+    mk('mapLeads', [{ name: 'Leads', color: C.red, values: M.map(function (m) { return m.s.leads; }) }], Nf, Nf);
+    mk('mapFat', [{ name: 'Faturamento', color: C.navy, values: M.map(function (m) { return m.s.vVendas; }) }], function (v) { return N(v / 1000, 0) + ' mil'; }, R);
+    var CT = plans.map(function (id) { var a = LB.filter(function (x) { return x.m === id; }); return { id: id, e: a.filter(function (x) { return x.f === 'e'; }).length, r: a.filter(function (x) { return x.f === 'r'; }).length, c: a.filter(function (x) { return x.f === 'c'; }).length, s: a.filter(function (x) { return x.f === 's'; }).length, n: a.length }; });
+    chart($('chFmt'), { title: 'Posts por formato', labels: CT.map(function (c) { return shortOf(c.id); }), full: CT.map(function (c) { return labelOf(c.id); }), partial: null, axis: Nf, fmt: Nf,
+      series: [{ name: 'Estáticos', color: C.red, values: CT.map(function (c) { return c.e; }) }, { name: 'Reels', color: C.blue, values: CT.map(function (c) { return c.r; }) }, { name: 'Carrosséis', color: C.teal, values: CT.map(function (c) { return c.c; }) }, { name: 'Stories', color: C.gold, values: CT.map(function (c) { return c.s; }) }],
+      extra: function (i) { return '<div class="r"><span>Total</span><b>' + CT[i].n + '</b></div>'; } });
+
+    /* ---------- exploradores ---------- */
+    var selCons = function (i) {
+      $('consDetail').innerHTML = consPanels[i]; reveal(['consDetail']);
+      [].forEach.call(document.querySelectorAll('#consChips button'), function (b) { b.classList.toggle('on', +b.dataset.cons === i); });
+    };
+    var selRep = function (id) {
+      var m = M.filter(function (x) { return x.id === id; })[0], p = M[M.indexOf(m) - 1], s = m.s, ps = p && p.s, md = m.md, pmd = p && p.md;
+      var c = function (k, inv) { return ps ? chg(s[k], ps[k], inv) : ''; };
+      var cg = function (v, pv, inv) { return pmd ? chg(v, pv, inv) : ''; };
+      var g = md.google, mt = md.meta, pg = pmd && pmd.google, pmt = pmd && pmd.meta;
+      var chRows = CH.filter(function (x) { return m.ch[x[0]]; }).map(function (x) { return { l: x[0], v: m.ch[x[0]], c: x[1] }; }).sort(function (a, b) { return b.v - a.v; });
+      $('repDetail').innerHTML = '<div class="xp card hbox"><div class="xp-h"><div><h3>' + esc(m.label) + '</h3><p class="chart-sub">Mês completo' + (p ? ' · variações vs. ' + esc(p.label) : '') + '</p></div><div class="xp-tot"><b>' + R(md.inv) + '</b><span>investimento em mídia no mês</span></div></div>' +
+        '<div class="media-grid"><div><p class="plat"><i class="g"></i>Google Ads</p><div class="kpi-grid">' + kpi('Impressões', N(g.imp), cg(g.imp, pg && pg.imp)) + kpi('Cliques', N(g.clicks), cg(g.clicks, pg && pg.clicks)) + kpi('CTR', P(g.clicks / g.imp * 100, 2), cg(g.clicks / g.imp, pg && pg.clicks / pg.imp)) +
+        kpi('Investimento', R(g.cost), cg(g.cost, pg && pg.cost)) + kpi('Conversões', N(g.conv, g.conv % 1 ? 2 : 0), cg(g.conv, pg && pg.conv)) + kpi('Custo/conversão', R(g.cost / g.conv), cg(g.cost / g.conv, pg && pg.cost / pg.conv, true)) + '</div>' +
+        '<p class="note">Impressões perdidas por orçamento (Pesquisa): ' + P(g.lostBudget, 2) + '.</p></div>' +
+        '<div><p class="plat"><i class="m"></i>Meta Ads</p><div class="kpi-grid">' + kpi('Impressões', N(mt.imp), cg(mt.imp, pmt && pmt.imp)) + kpi('Alcance', N(mt.reach), cg(mt.reach, pmt && pmt.reach)) + kpi('Cliques', N(mt.clicks), cg(mt.clicks, pmt && pmt.clicks)) +
+        kpi('Investimento', R(mt.spend), cg(mt.spend, pmt && pmt.spend)) + kpi('Conversas', N(mt.conv), cg(mt.conv, pmt && pmt.conv)) + kpi('Custo/conversa', R(mt.spend / mt.conv), cg(mt.spend / mt.conv, pmt && pmt.spend / pmt.conv, true)) + '</div></div></div>' +
+        '<p class="plat" style="margin-top:22px"><i class="s"></i>Comercial</p><div class="xp-cols"><div class="kpi-grid">' + kpi('Leads', N(s.leads), c('leads')) + kpi('Qualificados', N(s.qualif), c('qualif')) + kpi('Orçamentos', N(s.orc), c('orc')) +
+        kpi('Valor orçado', RK(s.vOrc), c('vOrc')) + kpi('Vendas', N(s.vendas), c('vendas')) + kpi('Faturamento', R(s.vVendas), c('vVendas')) + '</div>' +
+        '<div><p class="table-title" style="margin-bottom:6px">Canais de entrada</p>' + hbars(chRows, function (v) { return N(v) + ' · ' + P(v / s.leads * 100, 0); }).replace('class="hbars"', 'class="hbars compact"') + '</div></div>' +
+        (md.highlight ? '<div class="hl-box" style="margin-top:18px"><span class="hl-l">Destaque do mês</span>' + md.highlight + '</div>' : '') +
+        pdfBtns(md.report, 'Relatório · ' + m.label, true) + '</div>';
+      reveal(['repDetail']); [].forEach.call(document.querySelectorAll('#repChips button'), function (b) { b.classList.toggle('on', b.dataset.m === id); });
+    };
+    var PAGE = 12, libState = {};
+    var pgFile = function (m, p) { return m + '-p' + (p < 10 ? '0' : '') + p + '.jpg'; };
+    var renderLib = function (k, mo, more) {
+      var st = libState[k] = libState[k] && libState[k].mo === mo && more ? { mo: mo, n: libState[k].n + PAGE } : { mo: mo, n: PAGE };
+      var items = LB.filter(function (x) { return x.f === k && x.m === mo; }), html = '';
+      items.slice(0, st.n).forEach(function (x) {
+        var yr = x.m.slice(0, 4), fmt = k === 'e' ? 'Estático' : k === 'r' ? 'Reels' : 'Carrossel', cap = fmt + ' · ' + x.d + '/' + yr;
+        var pgs = x.pg || [], thumb = pgs.length ? 'assets/lib/c/' + pgFile(x.m, pgs[0]) : '', full = pgs.length ? 'assets/lib/' + pgFile(x.m, pgs[0]) : '';
+        var files = pgs.length ? [thumb].concat(pgs.slice(1).map(function (p) { return 'assets/lib/' + pgFile(x.m, p); })) : [];
+        var SL = window.SLIDES || {}, sl = [];
+        pgs.slice(1).forEach(function (p) { var key = pgFile(x.m, p).replace('.jpg', ''), n = SL[key] || 0; for (var j = 1; j <= n; j++) sl.push('assets/lib/s/' + key + '-' + j + '.jpg'); });
+        if (k === 'c' && sl.length) files = sl;
+        var attr = !files.length ? '' : files.length > 1 ? ' data-slides="' + esc(files.join('|')) + '" data-cap="' + esc(cap) + '"' : ' data-img="' + thumb + '" data-cap="' + esc(cap) + '"';
+        html += '<button class="lcard hbox' + (files.length ? '' : ' noimg') + '"' + attr + '>' + (files.length ? '<span class="lc-img ' + k + '"><img src="' + thumb + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + full + '\'"><span class="fmt ' + k + '">' + fmt + '</span>' + (files.length > 1 ? '<i>' + files.length + ' lâminas</i>' : '') + '</span>'
+          : '<span class="lc-img lc-txt"><span class="fmt ' + k + '">' + fmt + '</span><b>Peça em produção</b></span>') +
+          '<span class="lc-d">' + esc(x.d + '/' + yr) + '</span><span class="lc-t">' + esc(x.t) + '</span></button>';
+      });
+      $('lib-' + k).innerHTML = html || '<p class="note">Sem posts deste formato no mês selecionado.</p>';
+      $('more-' + k).innerHTML = '<p class="note">' + Math.min(st.n, items.length) + ' de ' + items.length + ' posts · ' + esc(labelOf(mo)) + '</p><div class="btn-row" style="margin:0">' +
+        (items.length > st.n ? '<button class="btn light" data-more="' + k + '">Mostrar mais</button>' : '') + '</div>';
+      [].forEach.call(document.querySelectorAll('.lib-chips[data-lib="' + k + '"] button'), function (b) { b.classList.toggle('on', b.dataset.lm === mo); });
+    };
+    var selTl = function (id) {
+      var m = M.filter(function (x) { return x.id === id; })[0], s = m.s, md = m.md;
+      $('tlCard').innerHTML = '<div class="tl-card hbox"><div class="tl-main"><span class="tl-d">' + esc(m.label) + '</span>' +
+        '<p class="tl-hl"><b>' + R(md.inv) + '</b> investidos geraram <b>' + N(md.google.conv, 0) + ' conversões</b> no Google e <b>' + N(md.meta.conv) + ' conversas</b> no Meta, a ' + R(md.cpr) + ' por resultado.</p>' +
+        '<p class="tl-hl" style="font-size:15px">No comercial: ' + N(s.leads) + ' leads, ' + N(s.orc) + ' orçamentos e ' + N(s.vendas) + ' vendas (' + R(s.vVendas) + ').' + (md.highlight ? ' ' + md.highlight : '') + '</p>' +
+        '<div class="btn-row"><button class="btn" data-pdf="' + esc(md.report) + '" data-title="Relatório · ' + esc(m.label) + '">▣ Ver relatório completo</button><a class="btn light" href="#relatorios" data-month="' + m.id + '">Explorar o mês →</a></div></div>' +
+        '<div class="tl-kpis">' + [[RK(md.inv), 'investimento'], [N(md.res, 0), 'resultados de mídia'], [N(s.leads), 'leads'], [RK(s.vVendas), 'em vendas']].map(function (k) { return '<div><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('') + '</div></div>';
+      [].forEach.call(document.querySelectorAll('#tlTrack button'), function (b) { b.classList.toggle('on', b.dataset.tl === id); });
+    };
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-cons],[data-m],[data-tl],[data-month],[data-pdf],[data-img],[data-slides],[data-lm],[data-more]'); if (!t) return;
+      if (t.dataset.pdf) { e.preventDefault(); openPdf(t.dataset.pdf, t.dataset.title); }
+      else if (t.dataset.img) openImg(t.dataset.img, t.dataset.cap);
+      else if (t.dataset.cons) selCons(+t.dataset.cons);
+      else if (t.dataset.tl) selTl(t.dataset.tl);
+      else if (t.closest('#repChips')) selRep(t.dataset.m);
+      else if (t.dataset.slides) openSlides(t.dataset.slides.split('|'), t.dataset.cap, 0);
+      else if (t.dataset.lm) renderLib(t.parentNode.dataset.lib, t.dataset.lm);
+      else if (t.dataset.more) renderLib(t.dataset.more, libState[t.dataset.more].mo, true);
+      else if (t.dataset.month) { e.preventDefault(); selRep(t.dataset.month); location.hash = 'relatorios'; setTimeout(function () { $('explorar').scrollIntoView(); }, 30); }
+    });
+    selCons(0); selRep(last.id); selTl(last.id); ['e', 'c'].forEach(function (k) { renderLib(k, plans[plans.length - 1]); });
+    initUI();
+  }
+
+  /* ---------- modal (PDF / imagem) ---------- */
+  function modal() {
+    var d = $('viewer'); if (d) return d;
+    d = document.createElement('dialog'); d.id = 'viewer'; d.className = 'viewer';
+    d.innerHTML = '<div class="vw-h"><b id="vwT"></b><div><a id="vwO" class="btn light" target="_blank" rel="noopener">↗ Nova aba</a><button class="btn" id="vwX">✕ Fechar</button></div></div><div class="vw-b" id="vwB"></div>';
+    document.body.appendChild(d);
+    $('vwX').onclick = function () { d.close(); };
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    d.addEventListener('close', function () { $('vwB').innerHTML = ''; });
+    return d;
+  }
+  function openPdf(p, t) { var d = modal(); $('vwT').textContent = t || 'Documento'; $('vwO').href = encodeURI(p); $('vwB').innerHTML = '<iframe src="' + encodeURI(p) + (/\.pdf$/i.test(p) ? '#view=FitH' : '') + '" title="' + esc(t) + '"></iframe>'; d.showModal(); }
+  function openSlides(files, cap, i) {
+    var d = modal(), n = files.length;
+    var show = function () {
+      $('vwT').textContent = (cap || '') + ' · lâmina ' + (i + 1) + ' de ' + n; $('vwO').href = files[i];
+      $('vwB').innerHTML = '<button class="sl-nav prev" aria-label="Anterior">‹</button><img src="' + files[i] + '" alt="Página ' + (i + 1) + '"><button class="sl-nav next" aria-label="Próxima">›</button>';
+      $('vwB').querySelector('.prev').onclick = function () { i = (i - 1 + n) % n; show(); };
+      $('vwB').querySelector('.next').onclick = function () { i = (i + 1) % n; show(); };
+    };
+    show(); if (!d.open) d.showModal();
+  }
+  function openImg(s, cap) { var d = modal(); $('vwT').textContent = cap || 'Imagem'; $('vwO').href = s; $('vwB').innerHTML = '<img src="' + s + '" alt="' + esc(cap) + '">'; d.showModal(); }
+
+  var PAGES = [['analise', 'Análise consolidada'], ['relatorios', 'Relatórios'], ['conteudos', 'Conteúdos'], ['recomendacao', 'Recomendação estratégica']];
+  function initUI() {
+    var fill = $('scrollFill');
+    var up = function () { var d = document.documentElement, mx = d.scrollHeight - d.clientHeight; fill.style.width = (mx > 0 ? d.scrollTop / mx * 100 : 0) + '%'; };
+    addEventListener('scroll', up, { passive: true }); up();
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+    var links = [].slice.call(document.querySelectorAll('#navLinks a')), pages = [].slice.call(document.querySelectorAll('.page'));
+    var route = function () {
+      var id = location.hash.slice(1);
+      if (!PAGES.some(function (p) { return p[0] === id; })) id = PAGES[0][0];
+      pages.forEach(function (p) { p.hidden = p.dataset.page !== id; });
+      links.forEach(function (a) { a.classList.toggle('active', a.dataset.sec === id); });
+      document.title = 'Makro Service · ' + PAGES.filter(function (p) { return p[0] === id; })[0][1];
+      window.scrollTo(0, 0); up();
+    };
+    addEventListener('hashchange', route); route();
+    document.addEventListener('click', function (e) { var a = e.target.closest('[data-scroll]'); if (a) { e.preventDefault(); $(a.dataset.scroll).scrollIntoView({ behavior: 'smooth' }); } });
+  }
+  function pager(i) {
+    var p = PAGES[i - 1], n = PAGES[i + 1];
+    return '<nav class="pager"><div class="wrap">' +
+      (p ? '<a href="#' + p[0] + '"><small>← Anterior</small>' + p[1] + '</a>' : '<span></span>') +
+      (n ? '<a class="next" href="#' + n[0] + '"><small>Próxima →</small>' + n[1] + '</a>' : '<span></span>') + '</div></nav>';
+  }
+})();

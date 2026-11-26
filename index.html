@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Makro Service · Apresentação de Resultados</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pages.css">
+<link rel="stylesheet" href="assets/makro.css">
+</head>
+<body>
+<div class="scrollbar"><div class="fill" id="scrollFill"></div></div>
+<nav class="topnav">
+  <div class="topnav-inner">
+    <a class="nav-brand" href="#analise" aria-label="Makro Service — início"><img class="nav-logo" src="assets/logo-makro-nav.png" alt="Makro Service"></a>
+    <div class="nav-links" id="navLinks">
+      <a href="#analise" data-sec="analise">01<span class="t"> Análise</span></a>
+      <a href="#relatorios" data-sec="relatorios">02<span class="t"> Relatórios</span></a>
+      <a href="#conteudos" data-sec="conteudos">03<span class="t"> Conteúdos</span></a>
+      <a href="#recomendacao" data-sec="recomendacao">04<span class="t"> Recomendação</span></a>
+    </div>
+  </div>
+</nav>
+<div id="app"></div>
+<div class="tip" id="tip"></div>
+<script src="data/dashboard.js"></script>
+<script src="data/sales.js"></script>
+<script src="data/library.js"></script>
+<script src="data/slides.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

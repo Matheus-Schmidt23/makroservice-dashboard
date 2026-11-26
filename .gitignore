@@ -1,0 +1,12 @@
+# Dados brutos com informações pessoais (nomes/telefones de leads) — o site usa só agregados em data/sales.js
+*.xlsx
+*.xls
+*.csv
+# PDFs-fonte dos planos de conteúdo (o site usa as páginas já renderizadas em assets/lib)
+Planos de conteúdo 2025 e 2026/
+# Referências de trabalho (inclui dashboard de outro cliente)
+Referências/
+# Configuração local
+.claude/
+Thumbs.db
+desktop.ini
