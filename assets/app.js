@@ -500,25 +500,38 @@
   function modal() {
     var d = $('viewer'); if (d) return d;
     d = document.createElement('dialog'); d.id = 'viewer'; d.className = 'viewer';
-    d.innerHTML = '<div class="vw-h"><b id="vwT"></b><div><a id="vwO" class="btn light" target="_blank" rel="noopener">↗ Nova aba</a><button class="btn" id="vwX">✕ Fechar</button></div></div><div class="vw-b" id="vwB"></div>';
+    d.innerHTML = '<div class="vw-h"><b id="vwT"></b><div><button class="btn light" id="vwD" hidden>⤓ Baixar PNG</button><a id="vwO" class="btn light" target="_blank" rel="noopener">↗ Nova aba</a><button class="btn" id="vwX">✕ Fechar</button></div></div><div class="vw-b" id="vwB"></div>';
     document.body.appendChild(d);
     $('vwX').onclick = function () { d.close(); };
+    $('vwD').onclick = function () { if (dlImg) downloadPng(dlImg.src, dlImg.name); };
     d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
     d.addEventListener('close', function () { $('vwB').innerHTML = ''; });
     return d;
   }
-  function openPdf(p, t) { var d = modal(); $('vwT').textContent = t || 'Documento'; $('vwO').href = encodeURI(p); $('vwB').innerHTML = '<iframe src="' + encodeURI(p) + (/\.pdf$/i.test(p) ? '#view=FitH' : '') + '" title="' + esc(t) + '"></iframe>'; d.showModal(); }
+  function openPdf(p, t) { var d = modal(); setDl(null); $('vwT').textContent = t || 'Documento'; $('vwO').href = encodeURI(p); $('vwB').innerHTML = '<iframe src="' + encodeURI(p) + (/\.pdf$/i.test(p) ? '#view=FitH' : '') + '" title="' + esc(t) + '"></iframe>'; d.showModal(); }
   function openSlides(files, cap, i) {
     var d = modal(), n = files.length;
     var show = function () {
       $('vwT').textContent = (cap || '') + ' · lâmina ' + (i + 1) + ' de ' + n; $('vwO').href = files[i];
+      setDl(files[i], (cap || 'post') + (n > 1 ? ' lamina ' + (i + 1) : ''));
       $('vwB').innerHTML = '<button class="sl-nav prev" aria-label="Anterior">‹</button><img src="' + files[i] + '" alt="Página ' + (i + 1) + '"><button class="sl-nav next" aria-label="Próxima">›</button>';
       $('vwB').querySelector('.prev').onclick = function () { i = (i - 1 + n) % n; show(); };
       $('vwB').querySelector('.next').onclick = function () { i = (i + 1) % n; show(); };
     };
     show(); if (!d.open) d.showModal();
   }
-  function openImg(s, cap) { var d = modal(); $('vwT').textContent = cap || 'Imagem'; $('vwO').href = s; $('vwB').innerHTML = '<img src="' + s + '" alt="' + esc(cap) + '">'; d.showModal(); }
+  function openImg(s, cap) { var d = modal(); setDl(s, cap); $('vwT').textContent = cap || 'Imagem'; $('vwO').href = s; $('vwB').innerHTML = '<img src="' + s + '" alt="' + esc(cap) + '">'; d.showModal(); }
+  var dlImg = null;
+  function setDl(src, name) { dlImg = src ? { src: src, name: name } : null; $('vwD').hidden = !src; }
+  function downloadPng(src, name) {
+    var file = 'makro-' + String(name || 'imagem').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+    var im = new Image();
+    im.onload = function () {
+      var cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
+      cv.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); }, 'image/png');
+    };
+    im.src = src;
+  }
 
   var PAGES = [['analise', 'Análise consolidada'], ['relatorios', 'Relatórios'], ['conteudos', 'Conteúdos'], ['recomendacao', 'Recomendação estratégica']];
   function initUI() {
