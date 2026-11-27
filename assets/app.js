@@ -336,7 +336,7 @@
       [[N(nE), 'estáticos'], [N(nR), 'reels'], [N(nC), 'carrosséis'], [plans.length, 'planos mensais']], 'cvisao', false, 'gravacao');
     var themes = (D.themes || []).map(function (t) { return { l: t.l, v: LB.filter(function (x) { var s = x.t.toLowerCase(); return t.k.some(function (k) { return s.indexOf(k) > -1; }); }).length }; }).sort(function (a, b) { return b.v - a.v; });
     h += fold('white', head('Visão geral', 'Cadência e formatos', 'Quantidade de posts planejados por formato em cada mês e os temas mais presentes nas legendas.') +
-      '<div class="chart-grid">' + card('chFmt', 'Posts planejados por mês', 'Estáticos, reels e carrosséis', legend([['Estáticos', C.red], ['Reels', C.blue], ['Carrosséis', C.teal], ['Stories', C.gold]])) +
+      '<div class="chart-grid">' + card('chFmt', 'Posts planejados por mês', 'Estáticos, reels e carrosséis', legend([['Estáticos', C.red], ['Reels', C.blue], ['Carrosséis', C.teal]])) +
       '<div class="chart-card hbox reveal"><p class="table-title">Temas em pauta</p><p class="chart-sub" style="margin-bottom:14px">Posts cuja legenda menciona cada tema (um post pode ter mais de um)</p>' + hbars(themes, function (v) { return v + ' posts'; }).replace('class="hbars"', 'class="hbars compact"') + '</div></div>' +
       '<div class="disclaimer reveal" style="margin-top:22px"><span>ⓘ</span><span>' + esc(D.info.contentNote) + '</span></div>', 'cvisao');
     var libChips = function (k) { return '<div class="chips lib-chips" data-lib="' + k + '">' + plans.slice().reverse().map(function (id) { return '<button data-lm="' + id + '">' + esc(shortOf(id)) + '</button>'; }).join('') + '</div>'; };
@@ -413,7 +413,7 @@
     mk('mapFat', [{ name: 'Faturamento', color: C.navy, values: M.map(function (m) { return m.s.vVendas; }) }], function (v) { return N(v / 1000, 0) + ' mil'; }, R);
     var CT = plans.map(function (id) { var a = LB.filter(function (x) { return x.m === id; }); return { id: id, e: a.filter(function (x) { return x.f === 'e'; }).length, r: a.filter(function (x) { return x.f === 'r'; }).length, c: a.filter(function (x) { return x.f === 'c'; }).length, s: a.filter(function (x) { return x.f === 's'; }).length, n: a.length }; });
     chart($('chFmt'), { title: 'Posts por formato', labels: CT.map(function (c) { return shortOf(c.id); }), full: CT.map(function (c) { return labelOf(c.id); }), partial: null, axis: Nf, fmt: Nf,
-      series: [{ name: 'Estáticos', color: C.red, values: CT.map(function (c) { return c.e; }) }, { name: 'Reels', color: C.blue, values: CT.map(function (c) { return c.r; }) }, { name: 'Carrosséis', color: C.teal, values: CT.map(function (c) { return c.c; }) }, { name: 'Stories', color: C.gold, values: CT.map(function (c) { return c.s; }) }],
+      series: [{ name: 'Estáticos', color: C.red, values: CT.map(function (c) { return c.e; }) }, { name: 'Reels', color: C.blue, values: CT.map(function (c) { return c.r; }) }, { name: 'Carrosséis', color: C.teal, values: CT.map(function (c) { return c.c; }) }],
       extra: function (i) { return '<div class="r"><span>Total</span><b>' + CT[i].n + '</b></div>'; } });
 
     /* ---------- exploradores ---------- */
