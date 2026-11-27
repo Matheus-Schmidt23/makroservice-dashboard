@@ -274,8 +274,7 @@
     var chRows = CH.filter(function (c) { return chTot[c[0]]; }).map(function (c) { return { l: c[0], v: chTot[c[0]], c: c[1] }; }).sort(function (a, b) { return b.v - a.v; });
     h += fold('white', head('Canais de entrada', 'De onde vêm os leads', 'Distribuição dos leads pelo canal de entrada registrado na planilha comercial.') +
       '<div class="inv-grid"><div class="chart-card hbox reveal"><p class="table-title">Leads por canal · todo o período</p>' + hbars(chRows, function (v) { return N(v) + ' · ' + P(v / T.leads * 100, 0); }).replace('class="hbars"', 'class="hbars compact"') + '</div>' +
-      card('chCh', 'Canal de entrada por mês', 'Leads por grupo de canal', legend(CH.slice(0, 7).map(function (c) { return [c[0], c[1]]; }))) + '</div>' +
-      '<div class="disclaimer reveal" style="margin-top:22px"><span>ⓘ</span><span>' + esc(D.info.channelNote) + '</span></div>');
+      card('chCh', 'Canal de entrada por mês', 'Leads por grupo de canal', legend(CH.slice(0, 7).map(function (c) { return [c[0], c[1]]; }))) + '</div>');
 
     var ach = [
       { tag: 'Meta Ads', big: N(bConv.md.meta.conv), title: 'Recorde de conversas no Meta', text: '<b>' + esc(bConv.label) + '</b>, a ' + R(bConv.md.meta.spend / bConv.md.meta.conv) + ' por conversa.' },
