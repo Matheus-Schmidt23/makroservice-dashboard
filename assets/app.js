@@ -199,7 +199,7 @@
 
     /* ===================== PÁGINA 01 · ANÁLISE ===================== */
     h += '<main class="page" data-page="analise">';
-    h += phero('01 · Análise consolidada · ' + esc(D.info.periodLabel), 'Do clique à venda: <span class="hl">resultados&nbsp;de marketing</span> da Makro Service',
+    h += phero('01 · Análise consolidada · ' + esc(D.info.periodLabel), 'Resultados de <span class="hl">Marketing Digital</span>',
       'Mídia paga (Google Ads e Meta Ads), resultados comerciais e planejamento editorial da Makro Service, preparados por ' + esc(D.info.agency) + '.',
       [[RK(TM.inv), 'investidos em mídia paga'], [N(TM.res, 0), 'conversões e conversas'], [N(T.leads), 'leads recebidos'], [RK(T.vVendas), 'em vendas fechadas']], 'resumo', true, 'loja');
 
