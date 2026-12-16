@@ -135,3 +135,8 @@ button.st:hover{transform:translateY(-3px);}
 #repChips,.lib-chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;}
 #repChips button,.lib-chips button{padding:8px 2px;font-size:12px;text-align:center;white-space:nowrap;min-width:0;}
 @media(max-width:900px){#repChips,.lib-chips{grid-auto-columns:64px;overflow-x:auto;padding-bottom:6px;}}
+/* filtro por formato da biblioteca */
+.lib-chips:has(+ .lib-fmts){margin-bottom:12px;}
+.lib-fmts{margin-bottom:26px;}
+.lib-fmts button i{font-style:normal;font-weight:600;opacity:.6;margin-left:4px;}
+@media(max-width:700px){.lc-img i{top:36px;right:auto;left:10px;font-size:10px;padding:3px 9px;}}

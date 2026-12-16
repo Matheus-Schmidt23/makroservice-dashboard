@@ -344,17 +344,19 @@
     h += pager(1) + '</main>';
 
     /* ===================== PÁGINA 03 · CONTEÚDOS ===================== */
+    var LF = [['', 'Todos'], ['e', 'Estáticos'], ['c', 'Carrosséis']]; // formatos da galeria
     h += '<main class="page" data-page="conteudos">';
-    h += phero('03 · Conteúdos', 'Biblioteca de <span class="hl">conteúdo</span>', 'Estáticos, reels e carrosséis dos ' + plans.length + ' planos mensais de conteúdo, organizados por formato e filtráveis por mês.',
+    h += phero('03 · Conteúdos', 'Biblioteca de <span class="hl">conteúdo</span>', 'Estáticos, reels e carrosséis dos ' + plans.length + ' planos mensais de conteúdo, filtráveis por mês e por formato.',
       [[N(nE), 'estáticos'], [N(nR), 'reels'], [N(nC), 'carrosséis'], [plans.length, 'planos mensais']], 'cvisao', false, 'gravacao');
     var themes = (D.themes || []).map(function (t) { return { l: t.l, v: LB.filter(function (x) { var s = x.t.toLowerCase(); return t.k.some(function (k) { return s.indexOf(k) > -1; }); }).length }; }).sort(function (a, b) { return b.v - a.v; });
     h += fold('white', head('Visão geral', 'Cadência e formatos', 'Quantidade de posts planejados por formato em cada mês e os temas mais presentes nas legendas.') +
       '<div class="chart-grid">' + card('chFmt', 'Posts planejados por mês', 'Estáticos, reels e carrosséis', legend([['Estáticos', C.red], ['Reels', C.blue], ['Carrosséis', C.teal]])) +
       '<div class="chart-card hbox reveal"><p class="table-title">Temas em pauta</p><p class="chart-sub" style="margin-bottom:14px">Posts cuja legenda menciona cada tema (um post pode ter mais de um)</p>' + hbars(themes, function (v) { return v + ' posts'; }).replace('class="hbars"', 'class="hbars compact"') + '</div></div>' +
       '<div class="disclaimer reveal" style="margin-top:22px"><span>ⓘ</span><span>' + esc(D.info.contentNote) + '</span></div>', 'cvisao');
-    var libChips = function (k) { return '<div class="chips lib-chips" data-lib="' + k + '">' + plans.map(function (id) { return '<button data-lm="' + id + '">' + esc(shortOf(id)) + '</button>'; }).join('') + '</div>'; };
-    h += fold('light', head('Biblioteca · 01', 'Estáticos', 'Posts de imagem única planejados para o feed. Clique para ampliar.') + libChips('e') + '<div class="lib-grid" id="lib-e"></div><div class="lib-more" id="more-e"></div>', 'lib-est');
-    h += fold('white', head('Biblioteca · 02', 'Carrosséis', 'Posts com várias telas. Clique para ver a capa e as demais telas do carrossel.') + libChips('c') + '<div class="lib-grid" id="lib-c"></div><div class="lib-more" id="more-c"></div>', 'lib-car');
+    h += fold('light', head('Biblioteca', 'Estáticos e carrosséis', 'Posts planejados para o feed, em ordem de data. Escolha o mês e o formato; clique em um post para ampliar ou passar as telas do carrossel.') +
+      '<div class="chips lib-chips" id="libMonths">' + plans.map(function (id) { return '<button data-lm="' + id + '">' + esc(shortOf(id)) + '</button>'; }).join('') + '</div>' +
+      '<div class="chips lib-fmts" id="libFmts" role="group" aria-label="Filtrar por formato">' + LF.map(function (f) { return '<button data-lf="' + f[0] + '">' + f[1] + ' <i></i></button>'; }).join('') + '</div>' +
+      '<div class="lib-grid" id="libGrid"></div><div class="lib-more" id="libMore"></div>', 'biblioteca');
     h += pager(2) + '</main>';
 
     /* ===================== PÁGINA 04 · RECOMENDAÇÃO ===================== */
@@ -454,13 +456,15 @@
         pdfBtns(md.report, 'Relatório · ' + m.label, true) + '</div>';
       reveal(['repDetail']); [].forEach.call(document.querySelectorAll('#repChips button'), function (b) { b.classList.toggle('on', b.dataset.m === id); });
     };
-    var PAGE = 12, libState = {};
+    var PAGE = 12, lib = { mo: plans[plans.length - 1], f: '', n: PAGE };
     var pgFile = function (m, p) { return m + '-p' + (p < 10 ? '0' : '') + p + '.jpg'; };
-    var renderLib = function (k, mo, more) {
-      var st = libState[k] = libState[k] && libState[k].mo === mo && more ? { mo: mo, n: libState[k].n + PAGE } : { mo: mo, n: PAGE };
-      var items = LB.filter(function (x) { return x.f === k && x.m === mo && !x.h; }), html = '';
-      items.slice(0, st.n).forEach(function (x) {
-        var yr = x.m.slice(0, 4), fmt = k === 'e' ? 'Estático' : k === 'r' ? 'Reels' : 'Carrossel', cap = fmt + ' · ' + x.d + '/' + yr;
+    var dayKey = function (x) { var p = x.d.split('/'); return +p[1] * 100 + +p[0]; };
+    var renderLib = function () {
+      var all = LB.filter(function (x) { return (x.f === 'e' || x.f === 'c') && x.m === lib.mo && !x.h; }).sort(function (a, b) { return dayKey(a) - dayKey(b); });
+      var of = function (f) { return all.filter(function (x) { return !f || x.f === f; }); };
+      var items = of(lib.f), html = '';
+      items.slice(0, lib.n).forEach(function (x) {
+        var k = x.f, yr = x.m.slice(0, 4), fmt = k === 'e' ? 'Estático' : 'Carrossel', cap = fmt + ' · ' + x.d + '/' + yr;
         var pgs = x.pg || [], thumb = pgs.length ? 'assets/lib/c/' + pgFile(x.m, pgs[0]) : '', full = pgs.length ? 'assets/lib/' + pgFile(x.m, pgs[0]) : '';
         var files = pgs.length ? [thumb].concat(pgs.slice(1).map(function (p) { return 'assets/lib/' + pgFile(x.m, p); })) : [];
         var SL = window.SLIDES || {}, sl = [];
@@ -471,10 +475,11 @@
           : '<span class="lc-img lc-txt"><span class="fmt ' + k + '">' + fmt + '</span><b>Peça em produção</b></span>') +
           '<span class="lc-d">' + esc(x.d + '/' + yr) + '</span><span class="lc-t">' + (x.t || '').split('\n').map(function (p) { return '<span class="lp">' + esc(p) + '</span>'; }).join('') + '</span>' + ((x.t || '').length > 170 || (x.t || '').split('\n').length > 3 ? '<button type="button" class="lc-more">Ver legenda ▾</button>' : '') + '</div>';
       });
-      $('lib-' + k).innerHTML = html || '<p class="note">Sem posts deste formato no mês selecionado.</p>';
-      $('more-' + k).innerHTML = '<p class="note">' + Math.min(st.n, items.length) + ' de ' + items.length + ' posts · ' + esc(labelOf(mo)) + '</p><div class="btn-row" style="margin:0">' +
-        (items.length > st.n ? '<button class="btn light" data-more="' + k + '">Mostrar mais</button>' : '') + '</div>';
-      [].forEach.call(document.querySelectorAll('.lib-chips[data-lib="' + k + '"] button'), function (b) { b.classList.toggle('on', b.dataset.lm === mo); });
+      $('libGrid').innerHTML = html || '<p class="note">Sem posts deste formato no mês selecionado.</p>';
+      $('libMore').innerHTML = '<p class="note">' + Math.min(lib.n, items.length) + ' de ' + items.length + ' posts · ' + esc(labelOf(lib.mo)) + '</p><div class="btn-row" style="margin:0">' +
+        (items.length > lib.n ? '<button class="btn light" data-more="1">Mostrar mais</button>' : '') + '</div>';
+      [].forEach.call(document.querySelectorAll('#libMonths button'), function (b) { b.classList.toggle('on', b.dataset.lm === lib.mo); });
+      [].forEach.call(document.querySelectorAll('#libFmts button'), function (b) { var on = b.dataset.lf === lib.f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('i').textContent = of(b.dataset.lf).length; });
     };
     var selTl = function (id) {
       var m = M.filter(function (x) { return x.id === id; })[0], s = m.s, md = m.md;
@@ -488,18 +493,19 @@
     document.addEventListener('click', function (e) { var b = e.target.closest('.lc-more'); if (!b) return; e.stopPropagation(); var c = b.closest('.lcard'), on = c.classList.toggle('open'); b.textContent = on ? 'Ocultar legenda ▴' : 'Ver legenda ▾'; }, true);
     document.addEventListener('keydown', function (e) { var c = e.target.closest && e.target.closest('.lcard[role=button]'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
     document.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-cons],[data-m],[data-tl],[data-month],[data-pdf],[data-img],[data-slides],[data-lm],[data-more]'); if (!t) return;
+      var t = e.target.closest('[data-cons],[data-m],[data-tl],[data-month],[data-pdf],[data-img],[data-slides],[data-lm],[data-lf],[data-more]'); if (!t) return;
       if (t.dataset.pdf) { e.preventDefault(); openPdf(t.dataset.pdf, t.dataset.title); }
       else if (t.dataset.img) openImg(t.dataset.img, t.dataset.cap);
       else if (t.dataset.cons) selCons(+t.dataset.cons);
       else if (t.dataset.tl) selTl(t.dataset.tl);
       else if (t.closest('#repChips')) selRep(t.dataset.m);
       else if (t.dataset.slides) openSlides(t.dataset.slides.split('|'), t.dataset.cap, 0);
-      else if (t.dataset.lm) renderLib(t.parentNode.dataset.lib, t.dataset.lm);
-      else if (t.dataset.more) renderLib(t.dataset.more, libState[t.dataset.more].mo, true);
+      else if (t.dataset.lm) { lib.mo = t.dataset.lm; lib.n = PAGE; renderLib(); }
+      else if (t.dataset.lf != null) { lib.f = t.dataset.lf; lib.n = PAGE; renderLib(); }
+      else if (t.dataset.more) { lib.n += PAGE; renderLib(); }
       else if (t.dataset.month) { e.preventDefault(); selRep(t.dataset.month); location.hash = 'relatorios'; setTimeout(function () { $('explorar').scrollIntoView(); }, 30); }
     });
-    selCons(0); selRep(last.id); selTl(last.id); ['e', 'c'].forEach(function (k) { renderLib(k, plans[plans.length - 1]); });
+    selCons(0); selRep(last.id); selTl(last.id); renderLib();
     initUI();
   }
 
