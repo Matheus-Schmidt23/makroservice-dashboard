@@ -20,7 +20,7 @@ window.DASHBOARD = {
     "salesNote": "Leads, orçamentos e vendas da planilha de acompanhamento comercial (aba Base Total), agrupados pelo mês do primeiro contato. Venda = “Fechou? = Sim” com valor fechado informado. As vendas incluem todos os canais de entrada, não só a mídia paga.",
     "mediaNote": "Mídia paga somada dos 11 relatórios mensais de tráfego pago (jan a nov/26). Resultado = conversões do Google Ads + conversas por mensagem iniciadas no Meta Ads.",
     "channelNote": "O canal de entrada segue a classificação registrada em cada mês do acompanhamento comercial. A partir de out/26, os leads passam a ser separados também por Instagram, Indicação, Google e Site próprio.",
-    "contentNote": "Os números desta página referem-se ao planejamento editorial de cada mês, conforme os planos mensais de conteúdo de jan a nov/26. Não entram na contagem os posts marcados como “Postagem reprovada” nem os espaços reservados sem legenda (“Lorem ipsum”).",
+    "contentNote": "Os números desta página referem-se ao planejamento editorial de cada mês, conforme os planos mensais de conteúdo de jan a nov/26. Não entram na contagem stories, episódios do YouTube, posts reprovados ou reservados para outro mês, nem espaços ainda sem legenda (“Lorem ipsum”).",
     "closing": "Painel de Marketing 2026 da Makro Service: resultados comerciais, mídia paga (Meta Ads e Google Ads) e planejamento editorial, de janeiro a novembro de 2026."
   },
 

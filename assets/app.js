@@ -258,6 +258,7 @@
     };
     h += fold('dark', head('Meta Ads · Facebook & Instagram', 'Conversas no WhatsApp com custo baixo', 'Campanhas de ' + esc(C26.periodo) + ', somando os relatórios do período.', 'ondark') +
       '<div class="camp-grid three">' + C26.metaCampaigns.slice(0, 6).map(function (c) { return campCard(c, 'm'); }).join('') + '</div>' +
+      '<p class="note reveal">As demais campanhas do período (MakroWeek e Semana do Cliente) somam ' + N(TM.mconv - sum(C26.metaCampaigns.slice(0, 6), function (c) { return c.conv; })) + ' conversas e ' + R(TM.ms - sum(C26.metaCampaigns.slice(0, 6), function (c) { return c.spend; })) + ' investidos.</p>' +
       '<div class="chart-grid" style="margin-top:22px">' + card('chMconv', 'Conversas iniciadas por mês', 'Meta Ads · conversas por mensagem (WhatsApp)', legend([['Conversas', C.teal]])) +
       card('chReach', 'Alcance mensal', 'Pessoas alcançadas pelos anúncios do Meta', legend([['Alcance', C.gold]])) + '</div>' +
       '<div class="btn-row" style="margin-top:22px"><button class="btn" data-pdf="' + esc(C26.file) + '" data-title="' + esc(C26.label) + '">▣ Ver relatório consolidado ' + esc(C26.fileLabel || '2026') + '</button></div>');
@@ -286,14 +287,14 @@
     var chTot = {}; MLd.forEach(function (m) { Object.keys(m.ch).forEach(function (k) { chTot[k] = (chTot[k] || 0) + m.ch[k]; }); });
     var chRows = CH.filter(function (c) { return chTot[c[0]]; }).map(function (c) { return { l: c[0], v: chTot[c[0]], c: c[1] }; }).sort(function (a, b) { return b.v - a.v; });
     h += fold('white', head('Canais de entrada', 'De onde vêm os leads', 'Distribuição dos leads pelo canal de entrada registrado na planilha comercial.') +
-      '<div class="inv-grid"><div class="chart-card hbox reveal"><p class="table-title">Leads por canal · ' + PERl + '</p>' + hbars(chRows, function (v) { return N(v) + ' · ' + P(v / LDt * 100, 0); }).replace('class="hbars"', 'class="hbars compact"') + '</div>' +
+      '<div class="inv-grid"><div class="chart-card hbox reveal"><p class="table-title">Leads por canal · ' + PERl + '</p>' + hbars(chRows, function (v) { var p = v / LDt * 100; return N(v) + ' · ' + (p < 0.5 ? 'menos de 1%' : P(p, 0)); }).replace('class="hbars"', 'class="hbars compact"') + '</div>' +
       card('chCh', 'Canal de entrada por mês', 'Leads por grupo de canal', legend(CH.slice(0, 7).map(function (c) { return [c[0], c[1]]; }))) + '</div>');
 
     var ach = [
       { tag: 'Meta Ads', big: N(bConv.md.meta.conv), title: 'Recorde de conversas no Meta', text: '<b>' + esc(bConv.label) + '</b>, a ' + R(bConv.md.meta.spend / bConv.md.meta.conv) + ' por conversa.' },
       { tag: 'Meta Ads', big: '290', title: 'Conversas do novo anúncio campeão', text: '“Vai iniciar uma nova instalação?” trouxe 290 das 345 conversas de <b>novembro</b>, a R$ 2,69 cada.' },
       { tag: 'Mídia paga', big: R(bCpr.md.cpr), title: 'Menor custo por resultado', text: '<b>' + esc(bCpr.label) + '</b>: ' + N(bCpr.md.res, 0) + ' conversões e conversas com ' + R(bCpr.md.inv) + ' investidos.' },
-      { tag: 'Meta Ads', big: N(bReach.md.meta.reach), title: 'Maior alcance mensal', text: '<b>' + esc(bReach.label) + '</b>, puxado pelo Dia do Eletricista (5ª edição) e pelo Clube do Eletricista.' },
+      { tag: 'Meta Ads', big: N(bReach.md.meta.reach), title: 'Maior alcance mensal', text: '<b>' + esc(bReach.label) + '</b>, com as campanhas de Awareness, do Dia do Eletricista (5ª edição) e do Clube do Eletricista.' },
       { tag: 'Vendas', big: RK(bFat.s.vVendas), title: 'Maior faturamento mensal', text: '<b>' + esc(bFat.label) + '</b>: ' + N(bFat.s.vendas) + ' vendas de leads do mês, ticket médio de ' + R(bFat.s.vVendas / bFat.s.vendas) + '.' },
       { tag: 'Demanda', big: N(bLeads.s.leads), title: 'Recorde de leads em um mês', text: '<b>' + esc(bLeads.label) + '</b>, contra ' + N(LDa, 0) + ' leads/mês na média do ano.' },
       { tag: 'Vendas', big: N(bOrc.s.orc), title: 'Mais orçamentos em um mês', text: '<b>' + esc(bOrc.label) + '</b>, somando ' + RK(bOrc.s.vOrc) + ' orçados.' },
