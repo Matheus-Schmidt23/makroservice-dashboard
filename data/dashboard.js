@@ -1,5 +1,6 @@
 /* Dados centrais do dashboard Makro Service. Edite apenas o objeto abaixo.
    - Período analisado: info.from a info.to (sales.js e library.js são filtrados por ele)
+   - info.salesTo: último mês FECHADO da planilha comercial; meses depois dele aparecem como parciais (info.salesPartial) e ficam fora dos totais e médias
    - Vendas/leads: data/sales.js (gerado da planilha de acompanhamento comercial)
    - Biblioteca de conteúdos: data/library.js (gerado dos planos mensais)
    - Mídia paga: "media", extraído dos relatórios mensais de tráfego pago (Relatórios/Mensais 2025 e 2026).
@@ -8,15 +9,17 @@ window.DASHBOARD = {
   "info": {
     "client": "Makro Service",
     "agency": "J9 Marketing",
-    "updated": "2026-11-26",
-    "from": "2025-08",
-    "to": "2026-10",
-    "periodLabel": "Agosto de 2025 a outubro de 2026",
+    "updated": "2026-12-16",
+    "from": "2026-01",
+    "to": "2026-11",
+    "salesTo": "2026-10",
+    "salesPartial": "parcial até 13/11",
+    "periodLabel": "Janeiro a novembro de 2026",
     "salesNote": "Leads, orçamentos e vendas da planilha de acompanhamento comercial (aba Base Total), agrupados pelo mês do primeiro contato. Venda = “Fechou? = Sim” com valor fechado informado. As vendas incluem todos os canais de entrada, não só a mídia paga.",
-    "mediaNote": "Mídia paga somada dos 15 relatórios mensais de tráfego pago (ago/25 a out/26); os totais conferem com os relatórios consolidados de 2025 (ago–dez) e 2026 (jan–out). Resultado = conversões do Google Ads + conversas por mensagem iniciadas no Meta Ads.",
+    "mediaNote": "Mídia paga somada dos 11 relatórios mensais de tráfego pago (jan a nov/26). Resultado = conversões do Google Ads + conversas por mensagem iniciadas no Meta Ads.",
     "channelNote": "O canal de entrada segue a classificação registrada em cada mês do acompanhamento comercial. A partir de out/26, os leads passam a ser separados também por Instagram, Indicação, Google e Site próprio.",
-    "contentNote": "Os números desta página referem-se ao planejamento editorial de cada mês, conforme os planos mensais de conteúdo de ago/25 a out/26. Não entram na contagem os posts marcados como “Postagem reprovada” nem os espaços reservados sem legenda (“Lorem ipsum”).",
-    "closing": "Dashboard consolidado de marketing digital da Makro Service: resultados comerciais, mídia paga (Meta Ads e Google Ads) e planejamento editorial, de agosto/2025 a outubro/2026."
+    "contentNote": "Os números desta página referem-se ao planejamento editorial de cada mês, conforme os planos mensais de conteúdo de jan a nov/26. Não entram na contagem os posts marcados como “Postagem reprovada” nem os espaços reservados sem legenda (“Lorem ipsum”).",
+    "closing": "Painel de Marketing 2026 da Makro Service: resultados comerciais, mídia paga (Meta Ads e Google Ads) e planejamento editorial, de janeiro a novembro de 2026."
   },
 
   "media": {
@@ -34,31 +37,34 @@ window.DASHBOARD = {
     "2026-07": { "report": "Relatórios/Mensais 2026/[Makro] Relatório de Tráfego Pago - Mês 7 de 2026.pdf", "google":{"imp":5691,"clicks":545,"cost":1414.73,"conv":350,"lostBudget":62.15},"meta":{"imp":109732,"reach":66779,"clicks":1536,"spend":1308.88,"conv":192,"engage":23163,"video":21650}  },
     "2026-08": { "report": "Relatórios/Mensais 2026/[Makro] Relatório de Tráfego Pago - Mês 8 de 2026.pdf", "google":{"imp":9381,"clicks":611,"cost":1729.16,"conv":380.13,"lostBudget":73.7},"meta":{"imp":80979,"reach":53443,"clicks":874,"spend":920.8,"conv":105,"engage":18595,"video":17779}  },
     "2026-09": { "report": "Relatórios/Mensais 2026/[Makro] Relatório de Tráfego Pago - Mês 9 de 2026.pdf", "google":{"imp":8524,"clicks":409,"cost":1528.47,"conv":212,"lostBudget":76.9},"meta":{"imp":67437,"reach":40666,"clicks":1986,"spend":1044.52,"conv":153,"engage":15958,"video":14015}  },
-    "2026-10": { "report": "Relatórios/Mensais 2026/[Makro] Relatório de Tráfego Pago - Mês 10 de 2026.pdf", "google":{"imp":6513,"clicks":372,"cost":1487.74,"conv":246,"lostBudget":75.57},"meta":{"imp":174934,"reach":103329,"clicks":3700,"spend":1290.06,"conv":183,"engage":45204,"video":42069}  }
+    "2026-10": { "report": "Relatórios/Mensais 2026/[Makro] Relatório de Tráfego Pago - Mês 10 de 2026.pdf", "google":{"imp":6513,"clicks":372,"cost":1487.74,"conv":246,"lostBudget":75.57},"meta":{"imp":174934,"reach":103329,"clicks":3700,"spend":1290.06,"conv":183,"engage":45204,"video":42069}  },
+    "2026-11": { "report": "Relatórios/Mensais 2026/[Makro] Relatório de Tráfego Pago - Mês 11 de 2026.pdf", "google":{"imp":8754,"clicks":393,"cost":1482.44,"conv":222,"lostBudget":70.41},"meta":{"imp":137335,"reach":79436,"clicks":3031,"spend":1392.39,"conv":345,"engage":31118,"video":28920}  }
   },
 
   /* Relatórios consolidados: totais conferidos com a soma dos mensais + campanhas e anúncios do período */
   "consolidated": [
-    { "label": "Consolidado 2026", "short": "2026", "from": "2026-01", "to": "2026-10", "periodo": "01/01 a 31/10/2026",
+    { "label": "Consolidado 2026", "short": "2026", "from": "2026-01", "to": "2026-11", "periodo": "01/01 a 30/11/2026", "fileLabel": "2026 (jan–out)",
+      "fileNote": "O documento consolidado original cobre janeiro a outubro; novembro vem do relatório mensal.",
       "file": "Relatórios/Consolidados/[Makro] Relatório de Tráfego Pago - 01-01 a 31-10 de 2026.pdf",
-      "intro": "Dez meses com o Google concentrado na campanha de produtos e o Meta escalando a Campanha de Leads J9, com o anúncio “CNPJ e atacado” como motor de conversas.",
+      "intro": "Onze meses com o Google concentrado na campanha de produtos e o Meta escalando a Campanha de Leads J9, que fechou novembro com o recorde de conversas do ano.",
       "metaCampaigns": [
-        { "nome": "[Eletricistas][Goiás] Campanha de Leads J9", "imp": 386231, "reach": 126898, "spend": 8777.69, "conv": 1672 },
-        { "nome": "[Awareness] Feed Makro Service", "imp": 293712, "reach": 147285, "spend": 1244.10, "conv": 3 },
+        { "nome": "[Eletricistas][Goiás] Campanha de Leads J9", "imp": 429852, "spend": 9661.07, "conv": 1988 },
+        { "nome": "[Awareness] Feed Makro Service", "imp": 336813, "spend": 1410.22, "conv": 6 },
         { "nome": "[Eletricista][Goiás][Dia do Eletricista 5ª Edição] Sympla", "imp": 75258, "reach": 45070, "spend": 357.88, "conv": 28 },
-        { "nome": "[Eletricista][Goiás][Clube do Eletricista]", "imp": 28027, "reach": 18801, "spend": 105.31, "conv": 0 },
+        { "nome": "[Eletricista][Goiás][Clube do Eletricista]", "imp": 73177, "spend": 286.23, "conv": 1 },
+        { "nome": "[Leads WhatsApp] Campanha Engenheiros/Construtoras", "imp": 5463, "spend": 161.97, "conv": 25 },
         { "nome": "[Eletricista][Goiás][Dia do Eletricista] 02/09", "imp": 11677, "reach": 7405, "spend": 118.50, "conv": 3 },
         { "nome": "[Eletricistas][Goiás] MakroWeek", "imp": 7223, "reach": 3659, "spend": 89.54, "conv": 3 }
       ],
       "googleCampaigns": [
-        { "nome": "[LP's] [Grupo M. Produtos] [Goiás / Goiânia 300km]", "imp": 68297, "clicks": 5365, "cost": 15064.43, "conv": 2896.13 },
+        { "nome": "[LP's] [Grupo M. Produtos] [Goiás / Goiânia 300km]", "imp": 77051, "clicks": 5758, "cost": 16546.87, "conv": 3118.13 },
         { "nome": "Painéis elétricos", "imp": 570, "clicks": 27, "cost": 112.10, "conv": 0 }
       ],
       "destaques": [
-        { "big": "1.672", "t": "conversas na Campanha de Leads J9", "p": "97% das 1.717 conversas do Meta em 2026, a R$ 5,25 cada" },
-        { "big": "1.590", "t": "conversas do anúncio “CNPJ e atacado”", "p": "Duas versões do anúncio, a R$ 4,43 e R$ 5,22 por conversa" },
-        { "big": "2.896", "t": "conversões no Google Ads", "p": "Campanha de produtos (Grupo M.) · R$ 5,24 por conversão · CTR de 7,83%" },
-        { "big": "62,99%", "t": "impressões perdidas por orçamento", "p": "Parcela média da Pesquisa no Google em 2026" }
+        { "big": "1.988", "t": "conversas na Campanha de Leads J9", "p": "96% das 2.062 conversas do Meta em 2026, a R$ 4,86 cada" },
+        { "big": "345", "t": "conversas em novembro, recorde do ano", "p": "290 delas no anúncio “Vai iniciar uma nova instalação?”, a R$ 2,69" },
+        { "big": "1.590", "t": "conversas do anúncio “CNPJ e atacado”", "p": "De janeiro a outubro, a R$ 4,43 e R$ 5,22 por conversa" },
+        { "big": "3.118", "t": "conversões no Google Ads", "p": "Campanha de produtos (Grupo M.) · R$ 5,31 por conversão · CTR de 7,47%" }
       ] },
     { "label": "Consolidado 2025", "short": "2025", "from": "2025-08", "to": "2025-12", "periodo": "01/08 a 31/12/2025",
       "file": "Relatórios/Consolidados/[Makro] Relatório de Tráfego Pago - 01-08 a 31-12 de 2025.pdf",
@@ -119,12 +125,12 @@ window.DASHBOARD = {
 
   /* Página 04 · Recomendação */
   "recommendation": {
-    "intro": "Diagnóstico e próximos passos a partir dos relatórios de mídia paga, do acompanhamento comercial e dos planos de conteúdo de agosto/2025 a outubro/2026.",
+    "intro": "Diagnóstico e próximos passos a partir dos relatórios de mídia paga, do acompanhamento comercial e dos planos de conteúdo de janeiro a novembro de 2026.",
     "acoes": [
       { "t": "Ampliar a verba de Pesquisa no Google", "p": "Em 2026, de 49% a 77% das impressões de Pesquisa foram perdidas por orçamento, com investimento estável em cerca de R$ 1,5 mil/mês. Mais verba coloca o anúncio nas buscas que hoje ficam sem resposta.", "tag": "Google Ads" },
       { "t": "Refinar palavras-chave e termos", "p": "Concentrar a verba nos termos que mais geram conversões, negativar buscas sem relação com materiais elétricos e ajustar os lances por horário e região.", "tag": "Google Ads" },
-      { "t": "Criar variações do anúncio “CNPJ e atacado”", "p": "Ele trouxe 1.590 das 1.717 conversas do Meta em 2026. Novas versões de imagem, vídeo e texto mantêm o custo por conversa baixo e reduzem a dependência de uma só peça.", "tag": "Meta Ads" },
-      { "t": "Separar verba de alcance e de conversas", "p": "Awareness, Clube e Dia do Eletricista entregam alcance e inscrições; com orçamento próprio, a Campanha de Leads J9 (97% das conversas) segue com verba garantida.", "tag": "Meta Ads" },
+      { "t": "Multiplicar os anúncios campeões", "p": "“Vai iniciar uma nova instalação?” trouxe 290 conversas em novembro, a R$ 2,69 cada, e “CNPJ e atacado” somou 1.590 até outubro. Novas versões dos dois mantêm o custo baixo e reduzem a dependência de uma só peça.", "tag": "Meta Ads" },
+      { "t": "Separar verba de alcance e de conversas", "p": "Awareness, Clube e Dia do Eletricista entregam alcance e inscrições; com orçamento próprio, a Campanha de Leads J9 (96% das conversas) segue com verba garantida.", "tag": "Meta Ads" },
       { "t": "Ativar remarketing nos dois canais", "p": "Voltar a impactar quem visitou o site ou já iniciou conversa, com ofertas e produtos em destaque, para converter mais com o mesmo investimento.", "tag": "Google + Meta" }
     ]
   }
