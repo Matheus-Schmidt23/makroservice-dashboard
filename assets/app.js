@@ -246,7 +246,7 @@
       '<div class="cmp-grid" style="margin-top:22px">' + setL(h1, h2) + cmp('Investimento por mês', pm(TM1, 'inv'), pm(TM2, 'inv'), RK) + cmp('Resultados por mês', pm(TM1, 'res'), pm(TM2, 'res'), function (v) { return N(v); }) +
       cmp('Custo por resultado', TM1.cpr, TM2.cpr, R, true) + cmp('Alcance Meta por mês', pm(TM1, 'reach'), pm(TM2, 'reach'), function (v) { return N(v); }) + '</div>');
 
-    h += band('Destaque de ' + YR, 'Com <b>' + RK(pm(TM, 'inv')) + ' por mês</b> em mídia, a Makro Service recebeu <b>' + N(pm(TM, 'mconv'), 0) + ' conversas por mês no WhatsApp</b> pelo Meta. No Google, o foco em produtos trouxe ' + N(pm(TM, 'gconv'), 0) + ' conversões por mês a ' + R(TM.gs / TM.gconv) + ' cada.', 'Médias mensais de ' + YR + ' (' + PER + ') · relatórios de tráfego pago', 'cabos');
+    h += band('Destaque de ' + YR, 'Em média, o Google Ads trouxe <b>' + N(pm(TM, 'gconv'), 0) + ' conversões por mês</b>, a <b>' + R(TM.gs / TM.gconv).replace(' ', '&nbsp;') + '</b> cada, e o Meta Ads, <b>' + N(pm(TM, 'mconv'), 0) + ' conversas por mês</b> no WhatsApp, a <b>' + R(TM.ms / TM.mconv).replace(' ', '&nbsp;') + '</b> cada.', 'Médias de ' + YR + ' (' + PER + '), com investimento de ' + R(pm(TM, 'inv')) + ' por mês nos dois canais · relatórios de tráfego pago', 'cabos');
 
     var C26 = CS[0];
     var KK = function (v) { return v >= 1000 ? 'R$ ' + N(v / 1000, 1) + ' mil' : 'R$ ' + N(v, 0); };
