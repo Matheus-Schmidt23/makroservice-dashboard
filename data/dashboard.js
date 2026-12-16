@@ -1,6 +1,7 @@
 /* Dados centrais do dashboard Makro Service. Edite apenas o objeto abaixo.
    - Período analisado: info.from a info.to (sales.js e library.js são filtrados por ele)
    - info.salesTo: último mês FECHADO da planilha comercial; meses depois dele aparecem como parciais (info.salesPartial) e ficam fora dos totais e médias
+   - info.leadsTo: último mês com os LEADS completos (pode ir além de salesTo)
    - Vendas/leads: data/sales.js (gerado da planilha de acompanhamento comercial)
    - Biblioteca de conteúdos: data/library.js (gerado dos planos mensais)
    - Mídia paga: "media", extraído dos relatórios mensais de tráfego pago (Relatórios/Mensais 2025 e 2026).
@@ -13,6 +14,7 @@ window.DASHBOARD = {
     "from": "2026-01",
     "to": "2026-11",
     "salesTo": "2026-10",
+    "leadsTo": "2026-11",
     "salesPartial": "parcial até 13/11",
     "periodLabel": "Janeiro a novembro de 2026",
     "salesNote": "Leads, orçamentos e vendas da planilha de acompanhamento comercial (aba Base Total), agrupados pelo mês do primeiro contato. Venda = “Fechou? = Sim” com valor fechado informado. As vendas incluem todos os canais de entrada, não só a mídia paga.",
