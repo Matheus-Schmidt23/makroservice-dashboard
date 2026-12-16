@@ -340,7 +340,7 @@
       '<div class="chips cons-chips reveal" id="consChips"' + (CS.length < 2 ? ' style="display:none"' : '') + '>' + CS.map(function (c, i) { return '<button data-cons="' + i + '">' + esc(c.short) + '</button>'; }).join('') + '</div><div id="consDetail"></div>' +
       '<p class="note reveal">Indicadores somados dos relatórios mensais.</p>');
     h += fold('light', head('Explorar mês', 'Detalhe do mês', 'Escolha um mês para ver todos os indicadores, a variação contra o mês anterior e o relatório original.') +
-      '<div class="chips reveal" id="repChips">' + M.slice().reverse().map(function (m) { return '<button data-m="' + m.id + '">' + esc(m.short) + '</button>'; }).join('') + '</div><div id="repDetail"></div>', 'explorar');
+      '<div class="chips reveal" id="repChips">' + M.map(function (m) { return '<button data-m="' + m.id + '">' + esc(m.short) + '</button>'; }).join('') + '</div><div id="repDetail"></div>', 'explorar');
     h += pager(1) + '</main>';
 
     /* ===================== PÁGINA 03 · CONTEÚDOS ===================== */
@@ -352,7 +352,7 @@
       '<div class="chart-grid">' + card('chFmt', 'Posts planejados por mês', 'Estáticos, reels e carrosséis', legend([['Estáticos', C.red], ['Reels', C.blue], ['Carrosséis', C.teal]])) +
       '<div class="chart-card hbox reveal"><p class="table-title">Temas em pauta</p><p class="chart-sub" style="margin-bottom:14px">Posts cuja legenda menciona cada tema (um post pode ter mais de um)</p>' + hbars(themes, function (v) { return v + ' posts'; }).replace('class="hbars"', 'class="hbars compact"') + '</div></div>' +
       '<div class="disclaimer reveal" style="margin-top:22px"><span>ⓘ</span><span>' + esc(D.info.contentNote) + '</span></div>', 'cvisao');
-    var libChips = function (k) { return '<div class="chips lib-chips" data-lib="' + k + '">' + plans.slice().reverse().map(function (id) { return '<button data-lm="' + id + '">' + esc(shortOf(id)) + '</button>'; }).join('') + '</div>'; };
+    var libChips = function (k) { return '<div class="chips lib-chips" data-lib="' + k + '">' + plans.map(function (id) { return '<button data-lm="' + id + '">' + esc(shortOf(id)) + '</button>'; }).join('') + '</div>'; };
     h += fold('light', head('Biblioteca · 01', 'Estáticos', 'Posts de imagem única planejados para o feed. Clique para ampliar.') + libChips('e') + '<div class="lib-grid" id="lib-e"></div><div class="lib-more" id="more-e"></div>', 'lib-est');
     h += fold('white', head('Biblioteca · 02', 'Carrosséis', 'Posts com várias telas. Clique para ver a capa e as demais telas do carrossel.') + libChips('c') + '<div class="lib-grid" id="lib-c"></div><div class="lib-more" id="more-c"></div>', 'lib-car');
     h += pager(2) + '</main>';
